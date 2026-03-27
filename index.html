@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Gameday Baseball</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0f1f3a;margin:0;font-family:'DM Sans',sans-serif}
+  ::-webkit-scrollbar{display:none}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  button{transition:all .15s;cursor:pointer}button:active{transform:scale(.97)}
+  input::placeholder,textarea::placeholder{color:#5a6580}
+  input,textarea{font-family:'DM Sans',sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useEffect, useCallback, createContext, useContext } = React;
+
+const SB_URL = "https://dtwzlddssstiagumpfet.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR0d3psZGRzc3N0aWFndW1wZmV0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU0OTQzNzEsImV4cCI6MjA4MTA3MDM3MX0.5UvZ9y7b4onOmaBICNNnz4p3Z7PiaH5BTbtxQ7burnI";
+const PORTAL = "https://gamedaybaseball.com";
+const P = { navy:"#1c3664", deep:"#0f1f3a", blue:"#96c1e8", blueD:"#7caed4", blueL:"#b8d7f0", white:"#fff", g1:"#e8ecf2", g2:"#c8d0dc", g3:"#8a96aa", g4:"#5a6580", green:"#34d399", red:"#f87171", card:"rgba(255,255,255,0.06)", bdr:"rgba(150,193,232,0.15)" };
+const ff = "'DM Sans',sans-serif", fh = "'Bebas Neue',sans-serif";
+const LOGO = "data:image/png;base64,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";
+
+/* ── Supabase REST Client ── */
+const sb = {
+  _t: null,
+  _h() { return { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + (this._t || SB_KEY) }; },
+  async signIn(email, pw) {
+    try { const r = await fetch(SB_URL + "/auth/v1/token?grant_type=password", { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY }, body: JSON.stringify({ email, password: pw }) }); const d = await r.json(); if (d.access_token) { this._t = d.access_token; return { user: d.user }; } return { error: d.error_description || "Invalid credentials" }; } catch (e) { return { error: "Connection failed — try Demo Mode" }; }
+  },
+  async signUp(email, pw, meta = {}) {
+    try { const r = await fetch(SB_URL + "/auth/v1/signup", { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY }, body: JSON.stringify({ email, password: pw, data: meta }) }); const d = await r.json(); if (d.access_token) { this._t = d.access_token; return { user: d.user }; } return { error: d.error_description || "Sign up failed" }; } catch (e) { return { error: "Connection failed" }; }
+  },
+  async q(table, { select = "*", eq, order, limit } = {}) {
+    try { let u = SB_URL + "/rest/v1/" + table + "?select=" + encodeURIComponent(select); if (eq) for (const [k, v] of Object.entries(eq)) u += "&" + k + "=eq." + encodeURIComponent(v); if (order) u += "&order=" + order; if (limit) u += "&limit=" + limit; const r = await fetch(u, { headers: this._h() }); if (!r.ok) return []; return await r.json(); } catch (e) { return []; }
+  },
+  async insert(table, data) {
+    try { const r = await fetch(SB_URL + "/rest/v1/" + table, { method: "POST", headers: { ...this._h(), Prefer: "return=representation" }, body: JSON.stringify(data) }); if (!r.ok) { const e = await r.json().catch(() => ({})); return { data: null, error: e.message || "Insert failed" }; } const d = await r.json(); return { data: d[0] || d, error: null }; } catch (e) { return { data: null, error: "Connection failed" }; }
+  },
+  async update(table, id, data) {
+    try { const r = await fetch(SB_URL + "/rest/v1/" + table + "?id=eq." + id, { method: "PATCH", headers: { ...this._h(), Prefer: "return=representation" }, body: JSON.stringify(data) }); if (!r.ok) { const e = await r.json().catch(() => ({})); return { error: e.message || "Update failed" }; } return { error: null }; } catch (e) { return { error: "Connection failed" }; }
+  },
+  async edge(fn, body) {
+    try { const r = await fetch(SB_URL + "/functions/v1/" + fn, { method: "POST", headers: this._h(), body: JSON.stringify(body) }); if (!r.ok) return []; return await r.json(); } catch (e) { return []; }
+  },
+};
+
+/* ── Auth Context ── */
+const AuthCtx = createContext({});
+function AuthWrap({ children }) {
+  const [user, setUser] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [playerIds, setPlayerIds] = useState([]);
+  const [teamIds, setTeamIds] = useState([]);
+  useEffect(() => {
+    if (!user || user.id === "demo") return;
+    sb.q("portal_users", { eq: { auth_user_id: user.id } }).then(r => { if (r.length) setProfile(r[0]); });
+    sb.q("parents", { eq: { user_id: user.id } }).then(ps => {
+      if (!ps.length) return;
+      sb.q("parent_player_links", { eq: { parent_id: ps[0].id } }).then(ls => {
+        const pids = ls.map(l => l.player_id);
+        setPlayerIds(pids);
+        // Resolve team IDs from players
+        Promise.all(pids.map(pid => sb.q("players", { select: "id,primary_team_id", eq: { id: pid } }))).then(res => {
+          const tids = res.flat().map(p => p.primary_team_id).filter(Boolean);
+          setTeamIds([...new Set(tids)]);
+        });
+      });
+    });
+  }, [user]);
+  return <AuthCtx.Provider value={{ user, setUser, profile, playerIds, teamIds }}>{user ? children : <AuthScreen onLogin={setUser} />}</AuthCtx.Provider>;
+}
+function useAuth() { return useContext(AuthCtx); }
+
+/* ── Data Transforms (DB → UI) ── */
+function fmtD(d) { if (!d) return ""; const dt = new Date(d + "T00:00:00"); return dt.toLocaleDateString("en-US", { month: "short", day: "numeric" }); }
+function fmtR(s, en) { return fmtD(s) + (en && en !== s ? "–" + fmtD(en) : ""); }
+function mapProg(p) { return { id: p.id, title: p.name, age: (p.age_groups || []).join(", "), dates: fmtR(p.start_date, p.end_date), time: p.time_display, loc: p.location, price: Number(p.price), spots: p.spots_remaining, total: p.spots_total, desc: p.description || "", type: p.type, badge: p.early_bird_deadline && new Date(p.early_bird_deadline) > new Date() ? "Early Bird" : null, earlyPrice: p.early_bird_price ? Number(p.early_bird_price) : null, paymentLink: p.payment_link || null }; }
+function mapTourn(t) { return { id: t.id, title: t.name, dates: fmtR(t.start_date, t.end_date), loc: [t.facility_name, t.location_city, t.location_state].filter(Boolean).join(", "), ages: [t.age_division], fee: Number(t.entry_fee), teams: t.max_teams, status: t.status === "upcoming" ? "Open" : t.status, deadline: fmtD(t.registration_deadline), desc: t.description || "", registrationUrl: t.tournament_url || null }; }
+function mapLesson(b) { return { id: b.id, title: b.lesson_type, player: b.guest_player_name || "Player", coach: "Coach", date: fmtD(b.booking_date), time: b.start_time ? b.start_time.slice(0, 5) : "", status: b.status, price: b.price_cents / 100, instructor_id: b.instructor_id, rawDate: b.booking_date, rawStart: b.start_time, rawEnd: b.end_time, location: b.location, duration: b.duration_minutes }; }
+function mapPay(p) { return { id: p.id, desc: "Lesson Payment", amount: p.amount_cents / 100, date: fmtD((p.paid_at || p.created_at || "").slice(0, 10)), status: p.status === "paid" || p.status === "completed" ? "paid" : "due", due: "" }; }
+function mapPlayer(p) { return { name: (p.first_name || "") + " " + (p.last_name || ""), age: p.grad_year ? "'" + String(p.grad_year).slice(-2) : "", team: p.current_summer_team || "", pos: [p.primary_position, ...(p.secondary_positions || [])].filter(Boolean).join("/") }; }
+function mapArticle(a) { return { id: a.id, title: a.title, cat: a.category || "News", type: "article", desc: a.excerpt || "" }; }
+function mapEvent(ev, teamMap = {}) { const st = new Date(ev.start_time); return { id: ev.id, title: ev.title, type: ev.event_type || "Event", facility: ev.facility_name || "TBD", start: ev.start_time, end: ev.end_time || "", date: st.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), time: st.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }), team: teamMap[ev.team_id] || "", notes: ev.notes || "" }; }
+
+/* ── Fallback Demo Data ── */
+const D = {
+  programs: [
+    { id: "14abd621", title: "High School Spring Training Program", age: "15U-18U", dates: "Apr 6 – May 14", time: "3:15 PM - 5:15 PM", loc: "Parker", price: 1250, spots: 30, total: 30, desc: "6-week development experience for high school players. Hitting, fielding, pitching, baserunning & athleticism.", type: "training", badge: "Payment Plan" },
+    { id: "156aee76", title: "WTP - Monday Hitting (9-12U)", age: "9U, 10U, 11U, 12U", dates: "Nov 2 – Dec 11", time: "6:00-7:30 PM", loc: "Parker", price: 350, spots: 50, total: 50, desc: "Winter Training: Hitting with Hit4Power coach Mike Morrissette.", type: "training", badge: null },
+    { id: "a7b7da91", title: "WTP - Monday Hitting (13U+)", age: "13U-18U", dates: "Nov 2 – Dec 11", time: "7:30-9:00 PM", loc: "Parker", price: 350, spots: 50, total: 50, desc: "Winter Training: Hitting with Hit4Power coach Mike Morrissette.", type: "training", badge: null },
+    { id: "89a7fdc9", title: "WTP - Wednesday Pitching (9-12U)", age: "9U, 10U, 11U, 12U", dates: "Nov 2 – Dec 11", time: "6:00-7:30 PM", loc: "Parker", price: 350, spots: 50, total: 50, desc: "Winter Training: Pitching with MSU Denver coach Jordan Price.", type: "training", badge: null },
+    { id: "68f50294", title: "WTP - Thursday Defense (9-12U)", age: "9U, 10U, 11U, 12U", dates: "Nov 2 – Dec 11", time: "6:00-7:30 PM", loc: "Parker", price: 350, spots: 50, total: 50, desc: "Winter Training: Defense/Catching with MSU Denver coach Jose Diaz.", type: "training", badge: null },
+  ],
+  tourneys: [
+    { id: "0e90606c", title: "April Fools Day Tournament", dates: "Mar 28–29", loc: "Parker, CO", ages: ["12U"], fee: 750, teams: 12, status: "Open", deadline: "" },
+    { id: "076196a2", title: "1-Day Easter Weekend Classic", dates: "Apr 4", loc: "Parker, CO", ages: ["14U"], fee: 750, teams: 16, status: "Open", deadline: "" },
+    { id: "98881b81", title: "Jacoby Kramp Memorial Tournament", dates: "Apr 11–12", loc: "Parker, CO", ages: ["13U"], fee: 800, teams: 16, status: "Open", deadline: "" },
+    { id: "53332ea1", title: "Moonshot Classic", dates: "Apr 18–19", loc: "Parker, CO", ages: ["12U"], fee: 750, teams: 16, status: "Open", deadline: "" },
+    { id: "c1f15d57", title: "Lou Gehrig Classic", dates: "Apr 25–26", loc: "Parker, CO", ages: ["14U"], fee: 750, teams: 16, status: "Open", deadline: "" },
+    { id: "5de4mayo", title: "Cinco De Mayo Shootout", dates: "May 2–3", loc: "Parker, CO", ages: ["13U"], fee: 750, teams: 16, status: "Open", deadline: "" },
+  ],
+  schedule: [
+    { id: 1, title: "USSSA North40", type: "Game", facility: "Northern Colorado", start: "2026-03-28T08:00:00", end: "2026-03-29T18:00:00", team: "Raiders (AA) - Magaw", notes: "USSSA" },
+    { id: 2, title: "CABA Bash", type: "Game", facility: "Brighton / Commerce City", start: "2026-03-28T08:00:00", end: "2026-03-29T18:00:00", team: "Toros (AAA) - Martin", notes: "13U AAA - CABA" },
+    { id: 3, title: "USSSA North40", type: "Game", facility: "Northern Colorado", start: "2026-03-28T08:00:00", end: "2026-03-29T18:00:00", team: "Crusaders (AA/AAA) - Lantzy", notes: "USSSA" },
+    { id: 4, title: "CABA Tournament", type: "Game", facility: "Local", start: "2026-03-28T14:00:00", end: "2026-03-30T00:00:00", team: "Saints (AAA) - Bryant", notes: "CABA Tournament" },
+    { id: 5, title: "OFF WEEK - Easter Weekend", type: "Off", facility: "", start: "2026-04-04T08:00:00", end: "2026-04-05T18:00:00", team: "", notes: "No games - Easter Weekend" },
+    { id: 6, title: "CABA Extra Inning", type: "Game", facility: "Local", start: "2026-04-11T08:00:00", end: "2026-04-12T18:00:00", team: "Saints (AAA) - Bryant", notes: "CABA" },
+  ],
+  posts: [{ id: 1, name: "Coach Martinez", av: "CM", time: "2h ago", text: "Great session with the 12U hitters today! Real improvement in bat path.", likes: 24, comments: 8, role: "Coach" }, { id: 2, name: "Sarah Johnson", av: "SJ", time: "4h ago", text: "Jake got his first extra-base hit after working at Gameday!", likes: 41, comments: 12, role: "Parent" }, { id: 3, name: "Gameday Baseball", av: "GD", time: "6h ago", text: "TOURNAMENT ALERT: April Fools Day Tournament this weekend!", likes: 56, comments: 19, role: "Official" }],
+  lessons: [{ id: 1, title: "Hitting Lesson", player: "Jake", coach: "Coach Liberty", date: "Mar 28", time: "16:00", status: "confirmed" }, { id: 2, title: "Pitching Session", player: "Jake", coach: "Coach Price", date: "Mar 30", time: "17:30", status: "confirmed" }],
+  payments: [{ id: 1, desc: "Spring Training Program", amount: 625, date: "Mar 11", status: "paid" }, { id: 2, desc: "Spring Training - Installment 2", amount: 625, date: "Apr 15", status: "due", due: "Apr 15" }],
+  resources: [
+    { id: 1, title: "Why Recovery Days Are Important For Pitchers", cat: "Development", type: "article", desc: "The unsung hero of the mound: why pitchers need recovery days." },
+    { id: 2, title: "Why Colorado Athletes Develop Strong Balance", cat: "Development", type: "article", desc: "How Colorado athletes build peak balance and coordination." },
+    { id: 3, title: "How Revisiting Basics Sharpens Advanced Skills", cat: "Development", type: "article", desc: "Back to basics: the key to advanced baseball skills." },
+    { id: 4, title: "Why Baseball Prepares Athletes For Life", cat: "Development", type: "article", desc: "Baseball is much more than a pastime — life lessons on the diamond." },
+    { id: 5, title: "Why Feedback Loops Accelerate Improvement", cat: "Development", type: "article", desc: "The power of honest feedback in youth baseball." },
+    { id: 6, title: "How Baseball Complements Other Sports", cat: "Development", type: "article", desc: "Why multi-sport athletes develop faster." },
+    { id: 7, title: "The Art of Base Running", cat: "Training", type: "article", desc: "Smart baserunning can change the outcome of any game." },
+    { id: 8, title: "Gameday Facility Guide", cat: "Facilities", type: "article", desc: "Everything you need to know about our Parker location." },
+  ],
+  players: [{ name: "Jake Johnson", age: "12U", team: "Gameday Elite 12U", pos: "SS/P" }, { name: "Emma Johnson", age: "9U", team: "Gameday Rookies", pos: "OF" }],
+};
+
+/* ── Icons ── */
+function Ico({ name, size = 20, color = P.g3 }) {
+  const p = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round" };
+  switch (name) {
+    case "home": return <svg {...p}><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></svg>;
+    case "calendar": return <svg {...p}><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>;
+    case "users": return <svg {...p}><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87" /></svg>;
+    case "compass": return <svg {...p}><circle cx="12" cy="12" r="10" /><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" /></svg>;
+    case "user": return <svg {...p}><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4-4v2" /><circle cx="12" cy="7" r="4" /></svg>;
+    case "trophy": return <svg {...p}><path d="M6 9H4.5a2.5 2.5 0 010-5H6" /><path d="M18 9h1.5a2.5 2.5 0 000-5H18" /><path d="M4 22h16" /><path d="M18 2H6v7a6 6 0 0012 0V2z" /></svg>;
+    case "clock": return <svg {...p}><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>;
+    case "pin": return <svg {...p}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" /><circle cx="12" cy="10" r="3" /></svg>;
+    case "heart": return <svg {...p} fill={color !== P.g3 && color !== P.g4 ? color : "none"}><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" /></svg>;
+    case "msg": return <svg {...p}><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z" /></svg>;
+    case "send": return <svg {...p}><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></svg>;
+    case "bell": return <svg {...p}><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 01-3.46 0" /></svg>;
+    case "tag": return <svg {...p}><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z" /><line x1="7" y1="7" x2="7.01" y2="7" /></svg>;
+    case "book": return <svg {...p}><path d="M4 19.5A2.5 2.5 0 016.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" /></svg>;
+    case "video": return <svg {...p}><polygon points="23 7 16 12 23 17 23 7" /><rect x="1" y="5" width="15" height="14" rx="2" /></svg>;
+    case "ext": return <svg {...p}><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg>;
+    case "ccard": return <svg {...p}><rect x="1" y="4" width="22" height="16" rx="2" /><line x1="1" y1="10" x2="23" y2="10" /></svg>;
+    case "chevR": return <svg {...p}><polyline points="9 18 15 12 9 6" /></svg>;
+    case "x": return <svg {...p}><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>;
+    case "plus": return <svg {...p}><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>;
+    case "mail": return <svg {...p}><rect x="2" y="4" width="20" height="16" rx="2" /><polyline points="22 6 12 13 2 6" /></svg>;
+    case "lock": return <svg {...p}><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0110 0v4" /></svg>;
+    case "star": return <svg {...p}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>;
+    default: return null;
+  }
+}
+
+/* ── Shared UI ── */
+function Badge({ text, color = P.blue }) { return <span style={{ background: color + "20", color, padding: "3px 10px", borderRadius: 20, fontSize: 10, fontWeight: 700, letterSpacing: ".8px", textTransform: "uppercase" }}>{text}</span>; }
+function Dot({ s }) { const c = s === "confirmed" || s === "paid" || s === "completed" ? P.green : s === "due" || s === "pending" ? P.blue : P.g3; return <span style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: c, marginRight: 6 }} />; }
+function Hdr({ t, action, fn }) { return <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}><h2 style={{ fontSize: 20, fontWeight: 700, color: P.white, margin: 0, fontFamily: fh, letterSpacing: "1px" }}>{t}</h2>{action && <button onClick={fn} style={{ background: "none", border: "none", color: P.blue, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: ff }}>{action}</button>}</div>; }
+function Crd({ children, style, onClick }) { return <div onClick={onClick} style={{ background: P.card, border: "1px solid " + P.bdr, borderRadius: 16, padding: 20, cursor: onClick ? "pointer" : "default", ...(style || {}) }}>{children}</div>; }
+function Mdl({ open, onClose, title, children }) { if (!open) return null; return <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "flex-end", justifyContent: "center", background: "rgba(0,0,0,.75)" }} onClick={onClose}><div onClick={e => e.stopPropagation()} style={{ background: "linear-gradient(180deg,#1a3060," + P.deep + ")", borderRadius: "24px 24px 0 0", width: "100%", maxWidth: 480, maxHeight: "85vh", overflow: "auto", padding: "24px 24px 44px" }}><div style={{ width: 40, height: 4, borderRadius: 2, background: P.bdr, margin: "0 auto 20px" }} /><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: P.white, fontFamily: fh, letterSpacing: "1px" }}>{title}</h3><button onClick={onClose} style={{ background: "rgba(255,255,255,.08)", border: "none", borderRadius: "50%", width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><Ico name="x" size={18} color={P.g3} /></button></div>{children}</div></div>; }
+function Btn({ children, onClick, v = "p", full, s }) { const vs = { p: { background: "linear-gradient(135deg," + P.blue + "," + P.blueD + ")", color: P.navy, fontWeight: 700 }, s: { background: "rgba(255,255,255,.08)", color: P.white, fontWeight: 600 }, d: { background: "transparent", color: P.red, fontWeight: 600, border: "1px solid rgba(248,113,113,.3)" }, g: { background: P.green, color: P.white, fontWeight: 700 } }; return <button onClick={onClick} style={{ border: "none", borderRadius: 12, padding: "12px 24px", fontSize: 14, cursor: "pointer", fontFamily: ff, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: full ? "100%" : "auto", ...(vs[v] || vs.p), ...(s || {}) }}>{children}</button>; }
+function GBall({ size = 28 }) { return <img src={LOGO} alt="G" style={{ width: size, height: size, objectFit: "contain" }} />; }
+function portal() { try { window.open(PORTAL, "_blank"); } catch (e) {} }
+
+/* ── Auth Screen ── */
+function AuthScreen({ onLogin }) {
+  const [mode, setMode] = useState("login");
+  const [email, setEmail] = useState(""); const [pw, setPw] = useState(""); const [name, setName] = useState("");
+  const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const demo = () => onLogin({ id: "demo", email: "demo@gameday.com", user_metadata: { full_name: "Sarah Johnson" } });
+  const go = async () => { setErr(""); setBusy(true); const res = mode === "login" ? await sb.signIn(email, pw) : await sb.signUp(email, pw, { full_name: name }); if (res.error) setErr(res.error); else if (res.user) onLogin(res.user); setBusy(false); };
+  const is = { display: "flex", alignItems: "center", gap: 12, background: "rgba(255,255,255,.06)", border: "1px solid " + P.bdr, borderRadius: 14, padding: "14px 16px" };
+  const fs = { background: "none", border: "none", outline: "none", color: P.white, fontSize: 15, fontFamily: ff, flex: 1, width: "100%" };
+  return <div style={{ maxWidth: 480, margin: "0 auto", minHeight: "100vh", background: "radial-gradient(ellipse at top,#1a3060," + P.deep + ")", fontFamily: ff, display: "flex", flexDirection: "column", justifyContent: "center", padding: 28 }}>
+    <div style={{ textAlign: "center", marginBottom: 48 }}><div style={{ display: "flex", justifyContent: "center", marginBottom: 20 }}><GBall size={120} /></div><h1 style={{ color: P.white, fontSize: 44, fontFamily: fh, letterSpacing: "3px", margin: "0 0 4px" }}>GAMEDAY</h1><p style={{ color: P.g3, fontSize: 15, margin: 0, letterSpacing: "3px", textTransform: "uppercase", fontWeight: 500 }}>Baseball</p></div>
+    <div style={{ display: "flex", gap: 4, background: "rgba(255,255,255,.06)", borderRadius: 14, padding: 4, marginBottom: 28 }}>{[["login", "Sign In"], ["signup", "Sign Up"]].map(([k, l]) => <button key={k} onClick={() => { setMode(k); setErr(""); }} style={{ flex: 1, padding: "11px 0", border: "none", borderRadius: 11, cursor: "pointer", fontFamily: ff, fontSize: 13, fontWeight: 600, background: mode === k ? "linear-gradient(135deg," + P.blue + "," + P.blueD + ")" : "transparent", color: mode === k ? P.navy : P.g3 }}>{l}</button>)}</div>
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {mode === "signup" && <div style={is}><Ico name="user" size={18} /><input placeholder="Full Name" value={name} onChange={e => setName(e.target.value)} style={fs} /></div>}
+      <div style={is}><Ico name="mail" size={18} /><input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} style={fs} /></div>
+      <div style={is}><Ico name="lock" size={18} /><input type="password" placeholder="Password" value={pw} onChange={e => setPw(e.target.value)} style={fs} /></div>
+    </div>
+    {err && <p style={{ color: P.red, fontSize: 13, margin: "14px 0 0", textAlign: "center" }}>{err}</p>}
+    <Btn onClick={go} full s={{ marginTop: 24, padding: "16px 0", fontSize: 16, fontFamily: fh, letterSpacing: "1.5px", opacity: busy ? .6 : 1 }}>{busy ? "CONNECTING..." : mode === "login" ? "SIGN IN" : "CREATE ACCOUNT"}</Btn>
+    <div style={{ display: "flex", alignItems: "center", gap: 16, margin: "24px 0 20px" }}><div style={{ flex: 1, height: 1, background: P.bdr }} /><span style={{ color: P.g4, fontSize: 11 }}>OR</span><div style={{ flex: 1, height: 1, background: P.bdr }} /></div>
+    <Btn onClick={demo} v="s" full>Explore Demo Mode</Btn>
+  </div>;
+}
+
+/* ── Home Tab ── */
+function HomeTab({ go, setProg, setTourn, openBooking }) {
+  const { user, profile, teamIds } = useAuth();
+  const [programs, setPrograms] = useState(D.programs);
+  const [lessons, setLessons] = useState(D.lessons);
+  const [tournaments, setTournaments] = useState(D.tourneys);
+  const [schedule, setSchedule] = useState(D.schedule);
+  const [regTourneyIds, setRegTourneyIds] = useState(null);
+  useEffect(() => {
+    if (user?.id === "demo") return;
+    sb.q("programs", { eq: { is_active: "true" }, order: "start_date.asc", limit: "10" }).then(r => { if (r.length) setPrograms(r.map(mapProg)); });
+    sb.q("tournaments", { order: "start_date.asc", limit: "10" }).then(r => { if (r.length) setTournaments(r.map(mapTourn)); });
+    sb.q("lesson_bookings", { eq: { user_id: user?.id }, order: "booking_date.asc", limit: "5" }).then(r => { if (r.length) setLessons(r.map(mapLesson)); });
+    // Schedule events filtered by team
+    sb.q("teams", { select: "id,name" }).then(teams => { const tm = {}; teams.forEach(t => tm[t.id] = t.name); sb.q("schedule_events", { eq: { is_cancelled: "false" }, order: "start_time.asc", limit: "10" }).then(r => { if (!r.length) return; const mapped = r.map(ev => ({ ...mapEvent(ev, tm), _teamId: ev.team_id })); if (teamIds.length) { setSchedule(mapped.filter(ev => ev._teamId && teamIds.includes(ev._teamId))); } else { setSchedule(mapped); } }); });
+    // Tournament registrations for filtering
+    if (teamIds.length) { Promise.all(teamIds.map(tid => sb.q("tournament_registrations", { select: "tournament_id", eq: { team_id: tid } }))).then(results => { setRegTourneyIds(new Set(results.flat().map(r => r.tournament_id))); }); }
+  }, [user, teamIds]);
+  const filteredTourneys = regTourneyIds && regTourneyIds.size > 0 ? tournaments.filter(t => regTourneyIds.has(t.id)) : tournaments;
+  const name = profile?.full_name?.split(" ")[0] || (user?.user_metadata?.full_name || "Player").split(" ")[0];
+  return <div>
+    <div style={{ background: "linear-gradient(135deg,rgba(150,193,232,.12),transparent)", border: "1px solid " + P.bdr, borderRadius: 20, padding: 28, marginBottom: 28, position: "relative", overflow: "hidden" }}><div style={{ position: "absolute", top: -10, right: -10, opacity: .25 }}><GBall size={140} /></div><p style={{ color: P.blue, fontSize: 11, fontWeight: 700, letterSpacing: "2px", textTransform: "uppercase", margin: "0 0 10px" }}>Welcome Back</p><h1 style={{ color: P.white, fontSize: 32, margin: "0 0 4px", fontFamily: fh, letterSpacing: "1.5px" }}>{name}</h1><p style={{ color: P.g3, fontSize: 14, margin: 0 }}>Train. Compete. Dominate.</p></div>
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 10, marginBottom: 32 }}>{[["calendar", "Book", P.blue, "book"], ["star", "Events", P.blue, "programs"], ["clock", "Schedule", P.green, "programs"], ["users", "Community", P.blueL, "community"]].map(([ic, l, clr, t], i) => <button key={i} onClick={() => t === "book" ? openBooking() : go(t)} style={{ background: "rgba(255,255,255,.04)", border: "1px solid " + P.bdr, borderRadius: 16, padding: "18px 8px", display: "flex", flexDirection: "column", alignItems: "center", gap: 10, cursor: "pointer" }}><div style={{ width: 40, height: 40, borderRadius: 12, background: clr + "15", display: "flex", alignItems: "center", justifyContent: "center" }}><Ico name={ic} size={20} color={clr} /></div><span style={{ color: P.g2, fontSize: 11, fontWeight: 600, fontFamily: ff }}>{l}</span></button>)}</div>
+    <Hdr t="Upcoming Lessons" action="View All →" fn={() => go("account")} /><div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 32 }}>{lessons.slice(0, 3).map(l => <Crd key={l.id}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}><div><div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}><Dot s={l.status} /><span style={{ color: P.white, fontSize: 15, fontWeight: 600 }}>{l.title}</span></div><p style={{ color: P.g3, fontSize: 13, margin: "0 0 2px" }}>{l.player} · {l.coach}</p><p style={{ color: P.g4, fontSize: 12, margin: 0 }}>{l.date} at {l.time}</p></div><span style={{ color: P.g3, fontSize: 10, textTransform: "uppercase", letterSpacing: ".5px", fontWeight: 600, background: "rgba(255,255,255,.06)", padding: "5px 12px", borderRadius: 8 }}>{l.status}</span></div></Crd>)}</div>
+    <Hdr t="Featured Programs" action="See All →" fn={() => go("programs")} /><div style={{ display: "flex", gap: 14, overflowX: "auto", paddingBottom: 8, marginBottom: 32 }}>{programs.slice(0, 4).map(p => <div key={p.id} onClick={() => setProg(p)} style={{ minWidth: 250, background: "rgba(255,255,255,.05)", border: "1px solid " + P.bdr, borderRadius: 18, padding: 20, cursor: "pointer", flexShrink: 0 }}><div style={{ display: "flex", justifyContent: "space-between", marginBottom: 14 }}>{p.badge ? <Badge text={p.badge} color={P.green} /> : <span />}<span style={{ color: P.white, fontWeight: 800, fontSize: 20, fontFamily: fh }}>${p.price}</span></div><h3 style={{ color: P.white, fontSize: 16, fontWeight: 700, margin: "0 0 6px" }}>{p.title}</h3><p style={{ color: P.g3, fontSize: 13, margin: "0 0 4px" }}>{p.age}</p><p style={{ color: P.g4, fontSize: 12, margin: 0 }}>{p.dates}</p>{p.spots != null && <div style={{ marginTop: 14 }}><span style={{ color: P.g4, fontSize: 11 }}>{p.spots} spots left</span><div style={{ height: 4, background: "rgba(255,255,255,.08)", borderRadius: 4, marginTop: 4, overflow: "hidden" }}><div style={{ height: "100%", width: ((p.total - p.spots) / p.total * 100) + "%", background: "linear-gradient(90deg," + P.blue + "," + P.blueL + ")", borderRadius: 4 }} /></div></div>}</div>)}</div>
+    {schedule.length > 0 && <><Hdr t="This Weekend" /><div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 32 }}>{schedule.slice(0, 3).map((s, i) => <Crd key={s.id || i} style={{ borderLeft: "3px solid " + [P.blue, P.green, P.blueL][i % 3] }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}><div><span style={{ color: P.white, fontSize: 14, fontWeight: 600 }}>{s.title}</span><p style={{ color: P.g3, fontSize: 12, margin: "4px 0 2px" }}>{s.team}</p><p style={{ color: P.g4, fontSize: 11, margin: 0 }}>{s.facility}</p></div><Badge text={s.type} color={s.type === "Off" ? P.g4 : P.blue} /></div></Crd>)}</div></>}
+    {filteredTourneys.length > 0 && <><Hdr t="Upcoming Tournaments" action="See All →" fn={() => go("programs")} />{filteredTourneys.slice(0, 2).map(t => <Crd key={t.id} style={{ marginBottom: 10 }} onClick={() => setTourn(t)}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}><div><h4 style={{ color: P.white, fontSize: 16, fontWeight: 700, margin: "0 0 6px" }}>{t.title}</h4><p style={{ color: P.g3, fontSize: 13, margin: 0 }}>{t.dates}</p><div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>{(t.ages || []).map(a => <span key={a} style={{ background: "rgba(255,255,255,.06)", color: P.g2, fontSize: 10, padding: "3px 10px", borderRadius: 6, fontWeight: 600 }}>{a}</span>)}</div></div><Badge text={t.status} color={t.status === "Open" ? P.green : P.g4} /></div></Crd>)}</>}
+  </div>;
+}
+
+/* ── Programs Tab ── */
+function ProgramsTab({ setProg, setTourn }) {
+  const { user, teamIds } = useAuth(); const [sub, setSub] = useState("programs"); const [programs, setPrograms] = useState(D.programs); const [tournaments, setTournaments] = useState(D.tourneys); const [schedule, setSchedule] = useState(D.schedule); const [regTourneyIds, setRegTourneyIds] = useState(null);
+  useEffect(() => {
+    if (user?.id === "demo") return;
+    sb.q("programs", { eq: { is_active: "true" }, order: "start_date.asc" }).then(r => { if (r.length) setPrograms(r.map(mapProg)); });
+    sb.q("tournaments", { order: "start_date.asc" }).then(r => { if (r.length) setTournaments(r.map(mapTourn)); });
+    // Fetch schedule events filtered by parent's teams
+    sb.q("teams", { select: "id,name" }).then(teams => {
+      const tm = {}; teams.forEach(t => tm[t.id] = t.name);
+      sb.q("schedule_events", { eq: { is_cancelled: "false" }, order: "start_time.asc", limit: "50" }).then(r => {
+        if (!r.length) return;
+        const mapped = r.map(ev => ({ ...mapEvent(ev, tm), _teamId: ev.team_id }));
+        // Filter by parent's teams (if we have teamIds)
+        if (teamIds.length) {
+          setSchedule(mapped.filter(ev => ev._teamId && teamIds.includes(ev._teamId)));
+        } else {
+          setSchedule(mapped);
+        }
+      });
+    });
+    // Fetch tournament registrations for parent's teams to filter tournaments
+    if (teamIds.length) {
+      Promise.all(teamIds.map(tid => sb.q("tournament_registrations", { select: "tournament_id", eq: { team_id: tid } }))).then(results => {
+        const ids = new Set(results.flat().map(r => r.tournament_id));
+        setRegTourneyIds(ids);
+      });
+    }
+  }, [user, teamIds]);
+  // Filter tournaments: show only those the parent's teams are registered for (when logged in with real account)
+  const filteredTourneys = regTourneyIds && regTourneyIds.size > 0 ? tournaments.filter(t => regTourneyIds.has(t.id)) : tournaments;
+  const tb = (k, l) => <button key={k} onClick={() => setSub(k)} style={{ flex: 1, padding: "11px 0", border: "none", borderRadius: 11, cursor: "pointer", fontFamily: ff, fontSize: 13, fontWeight: 600, background: sub === k ? "linear-gradient(135deg," + P.blue + "," + P.blueD + ")" : "transparent", color: sub === k ? P.navy : P.g3 }}>{l}</button>;
+  return <div>
+    <div style={{ display: "flex", gap: 4, background: "rgba(255,255,255,.05)", borderRadius: 14, padding: 4, marginBottom: 28 }}>{tb("programs", "Programs")}{tb("tournaments", "Tournaments")}{tb("schedule", "Schedule")}</div>
+    {sub === "programs" && programs.map(p => <Crd key={p.id} onClick={() => setProg(p)} style={{ marginBottom: 12 }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}><div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><h3 style={{ color: P.white, fontSize: 16, fontWeight: 700, margin: 0 }}>{p.title}</h3>{p.badge && <Badge text={p.badge} color={P.green} />}</div><span style={{ color: P.white, fontWeight: 800, fontSize: 20, fontFamily: fh }}>${p.price}</span></div><p style={{ color: P.g3, fontSize: 13, margin: "0 0 14px", lineHeight: 1.5 }}>{p.desc}</p><div style={{ display: "flex", flexWrap: "wrap", gap: 14, color: P.g4, fontSize: 12 }}><span style={{ display: "flex", alignItems: "center", gap: 5 }}><Ico name="users" size={14} color={P.g4} />{p.age}</span><span style={{ display: "flex", alignItems: "center", gap: 5 }}><Ico name="calendar" size={14} color={P.g4} />{p.dates}</span></div>{p.spots != null && <div style={{ marginTop: 14 }}><div style={{ height: 4, background: "rgba(255,255,255,.06)", borderRadius: 4, overflow: "hidden" }}><div style={{ height: "100%", width: ((p.total - p.spots) / p.total * 100) + "%", background: "linear-gradient(90deg," + P.blue + "," + P.blueL + ")", borderRadius: 4 }} /></div><span style={{ color: P.g4, fontSize: 11, marginTop: 5, display: "block" }}>{p.spots} of {p.total} spots left</span></div>}</Crd>)}
+    {sub === "tournaments" && <div>{filteredTourneys.length === 0 && <Crd style={{ textAlign: "center", padding: 28 }}><Ico name="trophy" size={32} color={P.g4} /><p style={{ color: P.g3, fontSize: 14, margin: "16px 0 0" }}>No tournaments for your teams yet</p><p style={{ color: P.g4, fontSize: 12, margin: "6px 0 0" }}>Tournaments will appear here once your team is registered</p></Crd>}{filteredTourneys.map(t => <Crd key={t.id} onClick={() => setTourn(t)} style={{ marginBottom: 12 }}><div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}><h3 style={{ color: P.white, fontSize: 16, fontWeight: 700, margin: 0 }}>{t.title}</h3><Badge text={t.status} color={t.status === "Open" ? P.green : P.g4} /></div><div style={{ display: "flex", flexDirection: "column", gap: 8, color: P.g3, fontSize: 13, marginBottom: 14 }}><span style={{ display: "flex", alignItems: "center", gap: 6 }}><Ico name="calendar" size={14} />{t.dates}</span><span style={{ display: "flex", alignItems: "center", gap: 6 }}><Ico name="pin" size={14} />{t.loc}</span><span style={{ display: "flex", alignItems: "center", gap: 6 }}><Ico name="users" size={14} />{t.teams} teams max</span></div><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{(t.ages || []).map(a => <span key={a} style={{ background: "rgba(255,255,255,.06)", color: P.g2, fontSize: 10, padding: "4px 10px", borderRadius: 6, fontWeight: 600 }}>{a}</span>)}</div><span style={{ color: P.white, fontWeight: 800, fontSize: 18, fontFamily: fh }}>${t.fee}</span></div></Crd>)}</div>}
+    {sub === "schedule" && <div>
+      <p style={{ color: P.g3, fontSize: 14, margin: "0 0 20px", lineHeight: 1.5 }}>Upcoming games, practices, and events for your teams.</p>
+      {schedule.length === 0 && <Crd style={{ textAlign: "center", padding: 28 }}><Ico name="calendar" size={32} color={P.g4} /><p style={{ color: P.g3, fontSize: 14, margin: "16px 0 0" }}>No upcoming events for your teams</p><p style={{ color: P.g4, fontSize: 12, margin: "6px 0 0" }}>Events will appear here once your team has games scheduled</p></Crd>}
+      {schedule.map((s, i) => <Crd key={s.id || i} style={{ marginBottom: 12, borderLeft: "3px solid " + (s.type === "Off" ? P.g4 : [P.blue, P.green, P.blueL][i % 3]) }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
+          <h3 style={{ color: P.white, fontSize: 16, fontWeight: 700, margin: 0 }}>{s.title}</h3>
+          <Badge text={s.type} color={s.type === "Off" ? P.g4 : P.blue} />
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6, color: P.g3, fontSize: 13 }}>
+          {s.team && <span style={{ display: "flex", alignItems: "center", gap: 6 }}><Ico name="users" size={14} />{s.team}</span>}
+          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><Ico name="calendar" size={14} />{new Date(s.start).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span>
+          {s.facility && <span style={{ display: "flex", alignItems: "center", gap: 6 }}><Ico name="pin" size={14} />{s.facility}</span>}
+          {s.notes && <p style={{ color: P.g4, fontSize: 12, margin: "4px 0 0" }}>{s.notes}</p>}
+        </div>
+      </Crd>)}
+    </div>}
+  </div>;
+}
+
+/* ── Community Tab ── */
+function CommunityTab() {
+  const { user, profile } = useAuth(); const [posts, setPosts] = useState(D.posts); const [txt, setTxt] = useState(""); const [compose, setCompose] = useState(false);
+  const myName = profile?.full_name || user?.user_metadata?.full_name || "Member"; const myAv = myName.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  const toggleLike = (id) => setPosts(ps => ps.map(p => p.id === id ? { ...p, liked: !p.liked, likes: p.liked ? p.likes - 1 : p.likes + 1 } : p));
+  const submit = () => { if (!txt.trim()) return; setPosts([{ id: Date.now(), name: myName, av: myAv, time: "Just now", text: txt, likes: 0, comments: 0, role: "Member" }, ...posts]); setTxt(""); setCompose(false); };
+  return <div>
+    <Crd style={{ marginBottom: 20 }} onClick={() => setCompose(true)}><div style={{ display: "flex", alignItems: "center", gap: 14 }}><div style={{ width: 44, height: 44, borderRadius: "50%", background: "linear-gradient(135deg," + P.blue + "," + P.blueD + ")", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 14, color: P.navy }}>{myAv}</div><span style={{ color: P.g4, fontSize: 14 }}>Share something with the community...</span></div></Crd>
+    <Mdl open={compose} onClose={() => setCompose(false)} title="Create Post"><textarea value={txt} onChange={e => setTxt(e.target.value)} placeholder="What's on your mind?" style={{ width: "100%", height: 130, background: "rgba(255,255,255,.04)", border: "1px solid " + P.bdr, borderRadius: 14, padding: 16, color: P.white, fontSize: 15, resize: "none", fontFamily: ff, outline: "none", boxSizing: "border-box" }} /><div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}><Btn onClick={submit}><Ico name="send" size={16} color={P.navy} /> Post</Btn></div></Mdl>
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>{posts.map(p => <Crd key={p.id}><div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}><div style={{ width: 44, height: 44, borderRadius: "50%", background: p.role === "Official" ? "linear-gradient(135deg," + P.navy + "," + P.blue + ")" : "rgba(255,255,255,.06)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 14, color: P.white, border: p.role === "Coach" ? "2px solid " + P.blue : "1px solid " + P.bdr }}>{p.role === "Official" ? <GBall size={34} /> : p.av}</div><div style={{ flex: 1 }}><div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ color: P.white, fontSize: 14, fontWeight: 600 }}>{p.name}</span>{p.role !== "Member" && p.role !== "Parent" && <span style={{ color: p.role === "Coach" ? P.blue : P.blueL, fontSize: 9, fontWeight: 700, textTransform: "uppercase", background: (p.role === "Coach" ? P.blue : P.blueL) + "15", padding: "2px 8px", borderRadius: 4 }}>{p.role}</span>}</div><span style={{ color: P.g4, fontSize: 12 }}>{p.time}</span></div></div><p style={{ color: P.g1, fontSize: 14, lineHeight: 1.65, margin: "0 0 16px" }}>{p.text}</p><div style={{ display: "flex", gap: 24, borderTop: "1px solid " + P.bdr, paddingTop: 14 }}><button onClick={() => toggleLike(p.id)} style={{ background: "none", border: "none", display: "flex", alignItems: "center", gap: 6, cursor: "pointer", color: p.liked ? P.red : P.g4, fontSize: 13, fontFamily: ff }}><Ico name="heart" size={16} color={p.liked ? P.red : P.g4} />{p.likes}</button><button style={{ background: "none", border: "none", display: "flex", alignItems: "center", gap: 6, cursor: "pointer", color: P.g4, fontSize: 13, fontFamily: ff }}><Ico name="msg" size={16} />{p.comments}</button></div></Crd>)}</div>
+  </div>;
+}
+
+/* ── Discover Tab ── */
+function DiscoverTab() {
+  const { user } = useAuth(); const [cat, setCat] = useState("All"); const [resources, setResources] = useState(D.resources);
+  useEffect(() => { if (user?.id === "demo") return; sb.q("articles", { eq: { published: "true" }, order: "created_at.desc" }).then(r => { if (r.length) setResources(r.map(mapArticle)); }); }, [user]);
+  const cats = ["All", ...new Set(resources.map(r => r.cat))]; const list = cat === "All" ? resources : resources.filter(r => r.cat === cat);
+  return <div>
+    <p style={{ color: P.g3, fontSize: 14, margin: "0 0 24px", lineHeight: 1.5 }}>Resources, guides, and training content for Gameday athletes and families.</p>
+    <div style={{ display: "flex", gap: 8, overflowX: "auto", marginBottom: 28, paddingBottom: 4 }}>{cats.map(c => <button key={c} onClick={() => setCat(c)} style={{ padding: "9px 18px", border: "none", borderRadius: 22, cursor: "pointer", whiteSpace: "nowrap", fontFamily: ff, fontSize: 13, fontWeight: 600, background: cat === c ? "linear-gradient(135deg," + P.blue + "," + P.blueD + ")" : "rgba(255,255,255,.05)", color: cat === c ? P.navy : P.g3 }}>{c}</button>)}</div>
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>{list.map(r => <Crd key={r.id} style={{ cursor: "pointer" }}><div style={{ display: "flex", gap: 16, alignItems: "flex-start" }}><div style={{ width: 52, height: 52, borderRadius: 14, background: P.blue + "15", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Ico name="book" size={24} color={P.blue} /></div><div style={{ flex: 1 }}><div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}><h4 style={{ color: P.white, fontSize: 15, fontWeight: 600, margin: 0 }}>{r.title}</h4><Ico name="chevR" size={16} color={P.g4} /></div><p style={{ color: P.g3, fontSize: 13, margin: "0 0 10px", lineHeight: 1.4 }}>{r.desc}</p><Badge text={r.cat} color={P.g4} /></div></div></Crd>)}</div>
+  </div>;
+}
+
+/* ── Book Lesson Modal ── */
+function BookLesson({ open, onClose, onBooked, reschedule }) {
+  const { user, profile, playerIds } = useAuth();
+  const [step, setStep] = useState(1); // 1=instructor, 2=date, 3=time, 4=confirm, 5=done
+  const [instructors, setInstructors] = useState([]);
+  const [inst, setInst] = useState(null); // selected instructor
+  const [selDate, setSelDate] = useState(""); // YYYY-MM-DD
+  const [avail, setAvail] = useState([]); // availability windows for selected day
+  const [busy, setBusy] = useState([]); // busy slots for selected date
+  const [blackouts, setBlackouts] = useState([]); // blackout dates
+  const [slots, setSlots] = useState([]); // computed free slots
+  const [selSlot, setSelSlot] = useState(null); // selected time slot
+  const [players, setPlayers] = useState([]);
+  const [selPlayer, setSelPlayer] = useState(null);
+  const [lessonType, setLessonType] = useState("");
+  const [duration, setDuration] = useState(30);
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [locFilter, setLocFilter] = useState(""); // "" = all, "Parker", "Arvada"
+  // No-preference flow state
+  const [prefDays, setPrefDays] = useState([]); // e.g. ["Mon","Wed","Fri"]
+  const [prefTimes, setPrefTimes] = useState([]); // e.g. ["Morning","Afternoon"]
+
+  // Demo instructors fallback
+  const demoInstructors = [
+    { id: "d-01", display_name: "Andrew Liberty", bio: "Head Baseball Coach – Colorado Christian University (Current). Nova Southeastern University (2015–2018).", lesson_types: ["Hitting", "Defense"], loc: "Arvada" },
+    { id: "d-02", display_name: "Andy Schwulst", bio: null, lesson_types: [], loc: "Parker" },
+    { id: "d-03", display_name: "Brandon Allen", bio: "Seward County JC. Division I, University of Illinois at Chicago. Philadelphia Phillies 16th round draft pick.", lesson_types: ["Hitting", "Mental Performance"], loc: "Parker" },
+    { id: "d-04", display_name: "Brian Walters", bio: null, lesson_types: [], loc: "Parker" },
+    { id: "d-05", display_name: "Chris Brown", bio: null, lesson_types: [], loc: "Parker" },
+    { id: "d-06", display_name: "Derek Schneider", bio: null, lesson_types: [], loc: "Parker" },
+    { id: "d-07", display_name: "Ethan Kang", bio: "UC Davis (2023). LA Harbor College (2023). Colorado Christian University (2024–2026).", lesson_types: ["Hitting", "Infield"], loc: "Arvada" },
+    { id: "d-08", display_name: "Jack Stamper", bio: "University of Alabama–Huntsville (2017–2020).", lesson_types: ["Hitting", "Defense"], loc: "Arvada" },
+    { id: "d-09", display_name: "Jason Berger", bio: "10 years Varsity Head Coach experience. Gameday Director of Operations.", lesson_types: ["Hitting", "Infield"], loc: "Parker" },
+    { id: "d-10", display_name: "Jordan Price", bio: null, lesson_types: [], loc: "Parker" },
+    { id: "d-11", display_name: "Jose Diaz", bio: null, lesson_types: [], loc: "Parker" },
+    { id: "d-12", display_name: "Julia Goetz", bio: null, lesson_types: [], loc: "Parker" },
+    { id: "d-13", display_name: "Lance Mazur", bio: "Wake Technical CC (2024–2025). Regis University (current).", lesson_types: ["Pitching"], loc: "Parker" },
+    { id: "d-14", display_name: "Matt Coda", bio: null, lesson_types: [], loc: "Parker" },
+    { id: "d-15", display_name: "Michael Morissette", bio: null, lesson_types: [], loc: "Parker" },
+    { id: "d-16", display_name: "Mike Koons", bio: null, lesson_types: [], loc: "Parker" },
+    { id: "d-17", display_name: "Owen Best", bio: null, lesson_types: [], loc: "Parker" },
+    { id: "d-18", display_name: "Peter Goldy", bio: "Seward County CC. MSU Denver. Regis University. Hit4Power Instructor.", lesson_types: ["Hitting"], loc: "Arvada" },
+    { id: "d-19", display_name: "Reagan Guthrie", bio: "Regis University Baseball (2021–2024). Hit4Power Instructor.", lesson_types: ["Hitting", "Catching"], loc: "Arvada" },
+    { id: "d-20", display_name: "Reichle Arcilise", bio: "Metro Denver (2021–2024).", lesson_types: ["Pitching", "Strength & Conditioning"], loc: "Parker" },
+    { id: "d-21", display_name: "Rick Okazaki", bio: "Wheaton College (2013). DePauw University (2013–2016).", lesson_types: ["Hitting", "Catching", "Defense"], loc: "Arvada" },
+    { id: "d-22", display_name: "Tyler Genrich", bio: null, lesson_types: [], loc: "Parker" },
+  ];
+
+  // Demo time slots for demo mode
+  const demoSlots = [
+    { start: "09:00", end: "09:30", location: "Gameday Parker" },
+    { start: "09:30", end: "10:00", location: "Gameday Parker" },
+    { start: "10:00", end: "10:30", location: "Gameday Parker" },
+    { start: "14:00", end: "14:30", location: "Gameday Parker" },
+    { start: "14:30", end: "15:00", location: "Gameday Parker" },
+    { start: "15:00", end: "15:30", location: "Gameday Parker" },
+    { start: "16:00", end: "16:30", location: "Gameday Parker" },
+    { start: "16:30", end: "17:00", location: "Gameday Parker" },
+  ];
+
+  // Load instructors on open
+  useEffect(() => {
+    if (!open) { setStep(1); setInst(null); setSelDate(""); setSelSlot(null); setError(""); setLocFilter(""); setLessonType(""); setPrefDays([]); setPrefTimes([]); return; }
+    if (user?.id === "demo") {
+      setInstructors(demoInstructors);
+      if (reschedule && reschedule.instructor_id) {
+        const match = demoInstructors.find(i => i.id === reschedule.instructor_id);
+        if (match) { setInst(match); setDuration(reschedule.duration || 30); setLessonType(reschedule.title || ""); setStep(2); }
+      }
+      return;
+    }
+    sb.q("instructors", { eq: { is_active: "true" } }).then(r => {
+      if (r.length) {
+        setInstructors(r);
+      } else {
+        setInstructors(demoInstructors); // fallback if query returns empty
+      }
+      if (reschedule && reschedule.instructor_id) {
+        const all = r.length ? r : demoInstructors;
+        const match = all.find(i => i.id === reschedule.instructor_id);
+        if (match) { setInst(match); setDuration(reschedule.duration || 30); setLessonType(reschedule.title || ""); setStep(2); }
+      }
+    });
+    // Load players for this parent
+    if (playerIds.length) {
+      Promise.all(playerIds.map(pid => sb.q("players", { eq: { id: pid } }))).then(res => {
+        const all = res.flat();
+        setPlayers(all);
+        if (all.length === 1) setSelPlayer(all[0]);
+      });
+    }
+  }, [open, playerIds, reschedule]);
+
+  // When instructor selected, load their blackouts
+  useEffect(() => {
+    if (!inst) return;
+    if (user?.id === "demo" || inst.id?.startsWith("d-") || inst.id === "no-pref") { setBlackouts([]); }
+    else { sb.q("instructor_blackouts", { eq: { instructor_id: inst.id } }).then(r => setBlackouts(r.map(b => b.blackout_date))); }
+    if (inst.lesson_types && inst.lesson_types.length) setLessonType(inst.lesson_types[0]);
+  }, [inst]);
+
+  // When date selected, compute available slots
+  useEffect(() => {
+    if (!inst || !selDate) return;
+    // Demo mode or no-pref: show demo slots adjusted for duration
+    if (user?.id === "demo" || inst.id?.startsWith("d-") || inst.id === "no-pref") {
+      const adjusted = demoSlots.filter((_, i) => i % (duration === 60 ? 2 : 1) === 0).map(s => ({
+        start: s.start, end: minToTime(timeToMin(s.start) + duration), location: s.location
+      }));
+      setSlots(adjusted);
+      return;
+    }
+    const dt = new Date(selDate + "T00:00:00");
+    const dow = dt.getDay();
+    // Get availability for this day of week
+    sb.q("instructor_availability", { eq: { instructor_id: inst.id, day_of_week: String(dow), is_active: "true" } }).then(windows => {
+      setAvail(windows);
+      // Get busy slots via edge function
+      sb.edge("get-lesson-busy-slots", { instructor_id: inst.id, date: selDate }).then(busyData => {
+        const busySlots = Array.isArray(busyData) ? busyData : (busyData?.slots || busyData?.busy_slots || []);
+        setBusy(busySlots);
+        // Compute free slots
+        const free = [];
+        for (const w of windows) {
+          let cursor = timeToMin(w.start_time);
+          const end = timeToMin(w.end_time);
+          while (cursor + duration <= end) {
+            const slotStart = minToTime(cursor);
+            const slotEnd = minToTime(cursor + duration);
+            const isOccupied = busySlots.some(b => {
+              const bStart = timeToMin(b.start_time);
+              const bEnd = timeToMin(b.end_time);
+              return cursor < bEnd && (cursor + duration) > bStart;
+            });
+            if (!isOccupied) free.push({ start: slotStart, end: slotEnd, location: w.location });
+            cursor += 30; // 30-min increments
+          }
+        }
+        setSlots(free);
+      });
+    });
+  }, [inst, selDate, duration]);
+
+  function timeToMin(t) { const [h, m] = (t || "00:00").split(":").map(Number); return h * 60 + m; }
+  function minToTime(m) { return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
+  function fmtTime12(t) { const [h, m] = (t || "00:00").split(":").map(Number); const ap = h >= 12 ? "PM" : "AM"; return ((h % 12) || 12) + ":" + String(m).padStart(2, "0") + " " + ap; }
+
+  // Generate next 14 days for date picker
+  const dates = [];
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(); d.setDate(d.getDate() + i);
+    const iso = d.toISOString().slice(0, 10);
+    const isBlacked = blackouts.includes(iso);
+    dates.push({ iso, day: d.toLocaleDateString("en-US", { weekday: "short" }), num: d.getDate(), month: d.toLocaleDateString("en-US", { month: "short" }), blocked: isBlacked });
+  }
+
+  const submitBooking = async () => {
+    setError(""); setSubmitting(true);
+    // Demo mode: simulate success
+    if (user?.id === "demo" || inst.id?.startsWith("d-")) {
+      await new Promise(r => setTimeout(r, 800));
+      setSubmitting(false); setStep(5);
+      if (onBooked) onBooked();
+      return;
+    }
+    const portalUser = profile || {};
+    const isNoPref = inst.id === "no-pref";
+    const noPrefSummary = isNoPref
+      ? `[No instructor preference] Days: ${prefDays.join(", ") || "Any"} | Times: ${prefTimes.join(", ") || "Any"} | Duration: ${duration}min`
+      : "";
+    const booking = {
+      user_id: portalUser.id || null,
+      player_id: selPlayer?.id || null,
+      instructor_id: isNoPref ? null : inst.id,
+      location: isNoPref ? "TBD" : (selSlot?.location || "Gameday Training Center"),
+      lesson_type: lessonType || "Lesson",
+      duration_minutes: duration,
+      price_cents: 0,
+      booking_date: isNoPref ? null : selDate,
+      start_time: isNoPref ? null : selSlot?.start,
+      end_time: isNoPref ? null : selSlot?.end,
+      status: isNoPref ? "pending" : "confirmed",
+      notes: isNoPref ? noPrefSummary + (notes ? " | Notes: " + notes : "") : (notes || ""),
+      guest_player_name: selPlayer ? (selPlayer.first_name + " " + selPlayer.last_name) : null,
+      guest_parent_name: portalUser.full_name || user?.user_metadata?.full_name || null,
+      guest_email: portalUser.email || user?.email || null,
+    };
+    const { data, error: err } = await sb.insert("lesson_bookings", booking);
+    if (err) { setError(typeof err === "string" ? err : "Booking failed — please try again"); setSubmitting(false); return; }
+    setSubmitting(false);
+    setStep(5);
+    if (onBooked) onBooked();
+  };
+
+  if (!open) return null;
+
+  return (
+    <Mdl open={open} onClose={onClose} title={step === 5 ? (inst?.id === "no-pref" ? "Request Submitted!" : "Booking Confirmed!") : "Book a Lesson"}>
+      {/* Step 1: Select Instructor */}
+      {step === 1 && <div>
+        {/* Location filter */}
+        <div style={{ display: "flex", gap: 6, marginBottom: 14 }}>
+          {["All Locations", "Parker", "Arvada"].map(f => {
+            const val = f === "All Locations" ? "" : f.toLowerCase();
+            const active = locFilter === val;
+            return <button key={f} onClick={() => setLocFilter(val)} style={{ flex: 1, padding: "10px 0", border: active ? "1.5px solid " + P.blue : "1px solid " + P.bdr, borderRadius: 12, fontFamily: ff, fontSize: 13, fontWeight: 600, background: active ? P.blue + "15" : "rgba(255,255,255,.04)", color: active ? P.blue : P.g3, cursor: "pointer" }}>{f}</button>;
+          })}
+        </div>
+
+        {/* No Instructor Preference */}
+        <div onClick={() => { setInst({ id: "no-pref", display_name: "No Preference", bio: null, lesson_types: [] }); setStep(2); }} style={{ display: "flex", alignItems: "center", gap: 14, padding: "16px 18px", background: "linear-gradient(135deg, rgba(150,193,232,.1), rgba(150,193,232,.04))", border: "1.5px solid " + P.blue + "40", borderRadius: 14, cursor: "pointer", marginBottom: 16 }}>
+          <div style={{ width: 50, height: 50, borderRadius: 14, background: "linear-gradient(135deg," + P.blue + "," + P.blueD + ")", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Ico name="users" size={24} color={P.navy} /></div>
+          <div style={{ flex: 1 }}>
+            <span style={{ color: P.white, fontSize: 15, fontWeight: 700 }}>No Instructor Preference</span>
+            <p style={{ color: P.g3, fontSize: 12, margin: "4px 0 0" }}>We'll match you with the best available coach</p>
+          </div>
+          <Ico name="chevR" size={16} color={P.blue} />
+        </div>
+
+        {instructors.length === 0 && <div style={{ textAlign: "center", padding: 40 }}><Ico name="clock" size={32} color={P.g4} /><p style={{ color: P.g3, fontSize: 14, margin: "16px 0 0" }}>Loading instructors...</p></div>}
+        {instructors.length > 0 && <div>
+          {/* Specialty filter */}
+          <div style={{ display: "flex", gap: 6, overflowX: "auto", marginBottom: 14, paddingBottom: 4 }}>
+            {["All", "Hitting", "Pitching", "Catching", "Defense", "Infield"].map(f => {
+              const filtered = instructors.filter(i => !locFilter || (i.loc || "parker").toLowerCase() === locFilter);
+              const count = f === "All" ? filtered.length : filtered.filter(i => (i.lesson_types || []).includes(f)).length;
+              if (f !== "All" && count === 0) return null;
+              return <button key={f} onClick={() => setLessonType(f === "All" ? "" : f)} style={{ padding: "7px 14px", border: "none", borderRadius: 20, whiteSpace: "nowrap", fontFamily: ff, fontSize: 12, fontWeight: 600, background: (lessonType === f || (f === "All" && !lessonType)) ? "linear-gradient(135deg," + P.blue + "," + P.blueD + ")" : "rgba(255,255,255,.06)", color: (lessonType === f || (f === "All" && !lessonType)) ? P.navy : P.g3, cursor: "pointer" }}>{f}</button>;
+            })}
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {instructors
+              .filter(i => !locFilter || (i.loc || "parker").toLowerCase() === locFilter)
+              .filter(i => !lessonType || (i.lesson_types || []).includes(lessonType))
+              .map((i, idx) => {
+              const initials = i.display_name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+              const colors = [P.blue, P.green, P.blueL, "#a78bfa", "#f59e0b", "#ec4899"];
+              const clr = colors[idx % colors.length];
+              const loc = (i.loc || "Parker").charAt(0).toUpperCase() + (i.loc || "parker").slice(1);
+              return <div key={i.id} onClick={() => { setInst(i); if (i.lesson_types && i.lesson_types.length) setLessonType(i.lesson_types[0]); setStep(2); }} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", background: "rgba(255,255,255,.04)", border: "1px solid " + P.bdr, borderRadius: 14, cursor: "pointer" }}>
+                <div style={{ width: 50, height: 50, borderRadius: 14, background: "linear-gradient(135deg," + clr + "20," + clr + "08)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 17, color: clr, flexShrink: 0, border: "1px solid " + clr + "30" }}>{initials}</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                    <span style={{ color: P.white, fontSize: 15, fontWeight: 700 }}>{i.display_name}</span>
+                    <span style={{ color: P.g4, fontSize: 10, fontWeight: 600, background: "rgba(255,255,255,.06)", padding: "2px 7px", borderRadius: 4 }}>{loc}</span>
+                  </div>
+                  {i.lesson_types && i.lesson_types.length > 0 && <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: i.bio ? 6 : 0 }}>{i.lesson_types.map(t => <span key={t} style={{ background: clr + "18", color: clr, padding: "2px 8px", borderRadius: 6, fontSize: 10, fontWeight: 700, letterSpacing: ".5px", textTransform: "uppercase" }}>{t}</span>)}</div>}
+                  {i.bio && <p style={{ color: P.g4, fontSize: 11, margin: 0, lineHeight: 1.4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{i.bio}</p>}
+                </div>
+                <Ico name="chevR" size={16} color={P.g4} />
+              </div>;
+            })}
+          </div>
+        </div>}
+      </div>}
+
+      {/* Step 2: No-Pref → Day/Time Preferences | Specific Instructor → Date Picker */}
+      {step === 2 && inst?.id === "no-pref" && <div>
+        <button onClick={() => setStep(1)} style={{ background: "none", border: "none", color: P.blue, fontSize: 13, fontFamily: ff, cursor: "pointer", marginBottom: 16, display: "flex", alignItems: "center", gap: 4 }}>← Back to instructors</button>
+        <p style={{ color: P.g3, fontSize: 14, margin: "0 0 20px" }}>Tell us your availability and we'll match you with the best coach.</p>
+
+        {/* Days of week */}
+        <p style={{ color: P.g4, fontSize: 11, fontWeight: 700, letterSpacing: "1.5px", textTransform: "uppercase", margin: "0 0 10px" }}>Preferred Days</p>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 24 }}>
+          {["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d => {
+            const on = prefDays.includes(d);
+            return <button key={d} onClick={() => setPrefDays(on ? prefDays.filter(x => x !== d) : [...prefDays, d])} style={{ padding: "9px 14px", border: on ? "1.5px solid " + P.blue : "1px solid " + P.bdr, borderRadius: 10, fontFamily: ff, fontSize: 13, fontWeight: 600, background: on ? P.blue + "20" : "rgba(255,255,255,.04)", color: on ? P.blue : P.g3, cursor: "pointer" }}>{d}</button>;
+          })}
+        </div>
+
+        {/* Time of day */}
+        <p style={{ color: P.g4, fontSize: 11, fontWeight: 700, letterSpacing: "1.5px", textTransform: "uppercase", margin: "0 0 10px" }}>Preferred Times</p>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 24 }}>
+          {[["Morning","8AM–12PM"],["Afternoon","12–4PM"],["Evening","4–8PM"]].map(([label, sub]) => {
+            const on = prefTimes.includes(label);
+            return <button key={label} onClick={() => setPrefTimes(on ? prefTimes.filter(x => x !== label) : [...prefTimes, label])} style={{ flex: 1, padding: "12px 8px", border: on ? "1.5px solid " + P.blue : "1px solid " + P.bdr, borderRadius: 12, fontFamily: ff, background: on ? P.blue + "20" : "rgba(255,255,255,.04)", cursor: "pointer", textAlign: "center" }}>
+              <span style={{ color: on ? P.blue : P.white, fontSize: 14, fontWeight: 600, display: "block" }}>{label}</span>
+              <span style={{ color: P.g4, fontSize: 11, display: "block", marginTop: 2 }}>{sub}</span>
+            </button>;
+          })}
+        </div>
+
+        {/* Duration */}
+        <p style={{ color: P.g4, fontSize: 11, fontWeight: 700, letterSpacing: "1.5px", textTransform: "uppercase", margin: "0 0 10px" }}>Duration</p>
+        <div style={{ display: "flex", gap: 8, marginBottom: 24 }}>
+          {[30, 60].map(d => <button key={d} onClick={() => setDuration(d)} style={{ flex: 1, padding: "10px 0", border: "none", borderRadius: 10, fontFamily: ff, fontSize: 13, fontWeight: 600, background: duration === d ? "linear-gradient(135deg," + P.blue + "," + P.blueD + ")" : "rgba(255,255,255,.06)", color: duration === d ? P.navy : P.g3, cursor: "pointer" }}>{d} min</button>)}
+        </div>
+
+        {/* Lesson type */}
+        <p style={{ color: P.g4, fontSize: 11, fontWeight: 700, letterSpacing: "1.5px", textTransform: "uppercase", margin: "0 0 10px" }}>Lesson Type (optional)</p>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 24 }}>
+          {["Hitting","Pitching","Catching","Defense","Infield","Any"].map(t => {
+            const on = lessonType === t || (t === "Any" && !lessonType);
+            return <button key={t} onClick={() => setLessonType(t === "Any" ? "" : t)} style={{ padding: "8px 14px", border: "none", borderRadius: 10, fontFamily: ff, fontSize: 12, fontWeight: 600, background: on ? "linear-gradient(135deg," + P.blue + "," + P.blueD + ")" : "rgba(255,255,255,.06)", color: on ? P.navy : P.g3, cursor: "pointer" }}>{t}</button>;
+          })}
+        </div>
+
+        {/* Player selection */}
+        {players.length > 1 && <div style={{ marginBottom: 24 }}>
+          <p style={{ color: P.g4, fontSize: 11, fontWeight: 700, letterSpacing: "1.5px", textTransform: "uppercase", margin: "0 0 10px" }}>Player</p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {players.map(p => <button key={p.id} onClick={() => setSelPlayer(p)} style={{ padding: "8px 16px", border: "none", borderRadius: 10, fontFamily: ff, fontSize: 13, fontWeight: 600, background: selPlayer?.id === p.id ? "linear-gradient(135deg," + P.blue + "," + P.blueD + ")" : "rgba(255,255,255,.06)", color: selPlayer?.id === p.id ? P.navy : P.g3, cursor: "pointer" }}>{p.first_name} {p.last_name}</button>)}
+          </div>
+        </div>}
+
+        {/* Notes */}
+        <p style={{ color: P.g4, fontSize: 11, fontWeight: 700, letterSpacing: "1.5px", textTransform: "uppercase", margin: "0 0 10px" }}>Notes (optional)</p>
+        <textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Any focus areas or special requests..." style={{ width: "100%", height: 70, background: "rgba(255,255,255,.04)", border: "1px solid " + P.bdr, borderRadius: 12, padding: 14, color: P.white, fontSize: 14, resize: "none", fontFamily: ff, outline: "none", boxSizing: "border-box", marginBottom: 20 }} />
+
+        <Btn onClick={() => setStep(4)} full s={{ padding: "14px 0", fontSize: 15, fontFamily: fh, letterSpacing: "1.5px" }}>Review Request →</Btn>
+      </div>}
+
+      {step === 2 && inst?.id !== "no-pref" && <div>
+        <button onClick={() => setStep(1)} style={{ background: "none", border: "none", color: P.blue, fontSize: 13, fontFamily: ff, cursor: "pointer", marginBottom: 16, display: "flex", alignItems: "center", gap: 4 }}>← Back to instructors</button>
+        <p style={{ color: P.g3, fontSize: 14, margin: "0 0 6px" }}>Booking with <span style={{ color: P.white, fontWeight: 600 }}>{inst?.display_name}</span></p>
+        <p style={{ color: P.g4, fontSize: 13, margin: "0 0 20px" }}>Select a date</p>
+
+        {/* Duration picker */}
+        <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
+          {[30, 60].map(d => <button key={d} onClick={() => setDuration(d)} style={{ flex: 1, padding: "10px 0", border: "none", borderRadius: 10, fontFamily: ff, fontSize: 13, fontWeight: 600, background: duration === d ? "linear-gradient(135deg," + P.blue + "," + P.blueD + ")" : "rgba(255,255,255,.06)", color: duration === d ? P.navy : P.g3, cursor: "pointer" }}>{d} min</button>)}
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6 }}>
+          {dates.map(d => (
+            <button key={d.iso} onClick={() => { if (!d.blocked) { setSelDate(d.iso); setSelSlot(null); setStep(3); } }} disabled={d.blocked} style={{ padding: "10px 0", border: selDate === d.iso ? "2px solid " + P.blue : "1px solid " + P.bdr, borderRadius: 12, background: d.blocked ? "rgba(255,255,255,.02)" : selDate === d.iso ? P.blue + "20" : "rgba(255,255,255,.04)", cursor: d.blocked ? "not-allowed" : "pointer", opacity: d.blocked ? .35 : 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+              <span style={{ color: P.g4, fontSize: 9, fontWeight: 600 }}>{d.day}</span>
+              <span style={{ color: P.white, fontSize: 16, fontWeight: 700 }}>{d.num}</span>
+              <span style={{ color: P.g4, fontSize: 9 }}>{d.month}</span>
+            </button>
+          ))}
+        </div>
+      </div>}
+
+      {/* Step 3: Select Time */}
+      {step === 3 && <div>
+        <button onClick={() => { setStep(2); setSelSlot(null); }} style={{ background: "none", border: "none", color: P.blue, fontSize: 13, fontFamily: ff, cursor: "pointer", marginBottom: 16, display: "flex", alignItems: "center", gap: 4 }}>← Back to dates</button>
+        <p style={{ color: P.g3, fontSize: 14, margin: "0 0 6px" }}>{inst?.display_name} · {new Date(selDate + "T00:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
+        <p style={{ color: P.g4, fontSize: 13, margin: "0 0 20px" }}>{duration}-minute lesson · {slots.length} slots available</p>
+        {slots.length === 0 && <Crd style={{ textAlign: "center", padding: 32 }}><Ico name="calendar" size={32} color={P.g4} /><p style={{ color: P.g3, fontSize: 14, margin: "16px 0 0" }}>No available slots on this date</p><p style={{ color: P.g4, fontSize: 12, margin: "6px 0 0" }}>Try a different date or duration</p></Crd>}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          {slots.map((s, i) => (
+            <button key={i} onClick={() => { setSelSlot(s); setStep(4); }} style={{ padding: "14px 12px", border: "1px solid " + P.bdr, borderRadius: 12, background: "rgba(255,255,255,.04)", cursor: "pointer", textAlign: "center" }}>
+              <span style={{ color: P.white, fontSize: 15, fontWeight: 600, display: "block" }}>{fmtTime12(s.start)}</span>
+              <span style={{ color: P.g4, fontSize: 11, marginTop: 4, display: "block" }}>{s.location}</span>
+            </button>
+          ))}
+        </div>
+      </div>}
+
+      {/* Step 4: Confirm */}
+      {step === 4 && <div>
+        <button onClick={() => setStep(inst?.id === "no-pref" ? 2 : 3)} style={{ background: "none", border: "none", color: P.blue, fontSize: 13, fontFamily: ff, cursor: "pointer", marginBottom: 16, display: "flex", alignItems: "center", gap: 4 }}>{inst?.id === "no-pref" ? "← Back to preferences" : "← Back to times"}</button>
+
+        {inst?.id === "no-pref" ? (
+          <Crd style={{ marginBottom: 20 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16, paddingBottom: 14, borderBottom: "1px solid " + P.bdr }}>
+              <div style={{ width: 36, height: 36, borderRadius: 10, background: P.blue + "15", display: "flex", alignItems: "center", justifyContent: "center" }}><Ico name="users" size={18} color={P.blue} /></div>
+              <div><span style={{ color: P.white, fontSize: 14, fontWeight: 600, display: "block" }}>Coach Match Request</span><span style={{ color: P.g4, fontSize: 12 }}>We'll assign the best available coach</span></div>
+            </div>
+            {[
+              ["calendar", "Preferred Days", prefDays.length ? prefDays.join(", ") : "Any day"],
+              ["clock", "Preferred Times", prefTimes.length ? prefTimes.join(", ") : "Any time"],
+              ["clock", "Duration", duration + " minutes"],
+              ["tag", "Lesson Type", lessonType || "Any"],
+            ].map(([ic, l, v], i, arr) => (
+              <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 0", borderBottom: i < arr.length - 1 ? "1px solid " + P.bdr : "none" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, color: P.g4, fontSize: 13 }}><Ico name={ic} size={16} color={P.g4} />{l}</div>
+                <span style={{ color: P.white, fontSize: 13, fontWeight: 600 }}>{v}</span>
+              </div>
+            ))}
+          </Crd>
+        ) : (
+          <Crd style={{ marginBottom: 20 }}>
+            {[["user", "Instructor", inst?.display_name], ["calendar", "Date", new Date(selDate + "T00:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })], ["clock", "Time", fmtTime12(selSlot?.start) + " – " + fmtTime12(selSlot?.end)], ["pin", "Location", selSlot?.location]].map(([ic, l, v], i) => (
+              <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0", borderBottom: i < 3 ? "1px solid " + P.bdr : "none" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, color: P.g4, fontSize: 13 }}><Ico name={ic} size={16} color={P.g4} />{l}</div>
+                <span style={{ color: P.white, fontSize: 13, fontWeight: 600 }}>{v}</span>
+              </div>
+            ))}
+          </Crd>
+        )}
+
+        {/* Lesson type (specific instructor with multiple types) */}
+        {inst?.id !== "no-pref" && inst?.lesson_types && inst.lesson_types.length > 1 && <div style={{ marginBottom: 16 }}>
+          <p style={{ color: P.g3, fontSize: 13, margin: "0 0 8px" }}>Lesson Type</p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {inst.lesson_types.map(t => <button key={t} onClick={() => setLessonType(t)} style={{ padding: "8px 16px", border: "none", borderRadius: 10, fontFamily: ff, fontSize: 13, fontWeight: 600, background: lessonType === t ? "linear-gradient(135deg," + P.blue + "," + P.blueD + ")" : "rgba(255,255,255,.06)", color: lessonType === t ? P.navy : P.g3, cursor: "pointer" }}>{t}</button>)}
+          </div>
+        </div>}
+
+        {/* Player selection (specific instructor) */}
+        {inst?.id !== "no-pref" && players.length > 1 && <div style={{ marginBottom: 16 }}>
+          <p style={{ color: P.g3, fontSize: 13, margin: "0 0 8px" }}>Player</p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {players.map(p => <button key={p.id} onClick={() => setSelPlayer(p)} style={{ padding: "8px 16px", border: "none", borderRadius: 10, fontFamily: ff, fontSize: 13, fontWeight: 600, background: selPlayer?.id === p.id ? "linear-gradient(135deg," + P.blue + "," + P.blueD + ")" : "rgba(255,255,255,.06)", color: selPlayer?.id === p.id ? P.navy : P.g3, cursor: "pointer" }}>{p.first_name} {p.last_name}</button>)}
+          </div>
+        </div>}
+
+        {/* Notes (specific instructor only) */}
+        {inst?.id !== "no-pref" && <div style={{ marginBottom: 20 }}>
+          <p style={{ color: P.g3, fontSize: 13, margin: "0 0 8px" }}>Notes (optional)</p>
+          <textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Any focus areas or requests..." style={{ width: "100%", height: 70, background: "rgba(255,255,255,.04)", border: "1px solid " + P.bdr, borderRadius: 12, padding: 14, color: P.white, fontSize: 14, resize: "none", fontFamily: ff, outline: "none", boxSizing: "border-box" }} />
+        </div>}
+
+        {/* Notes summary for no-pref */}
+        {inst?.id === "no-pref" && notes && <div style={{ marginBottom: 20 }}>
+          <p style={{ color: P.g3, fontSize: 13, margin: "0 0 8px" }}>Notes</p>
+          <p style={{ color: P.g2, fontSize: 13, background: "rgba(255,255,255,.04)", border: "1px solid " + P.bdr, borderRadius: 12, padding: 14, margin: 0 }}>{notes}</p>
+        </div>}
+
+        {error && <p style={{ color: P.red, fontSize: 13, margin: "0 0 14px", textAlign: "center" }}>{error}</p>}
+
+        <Btn onClick={submitBooking} full s={{ padding: "16px 0", fontSize: 16, fontFamily: fh, letterSpacing: "1.5px", opacity: submitting ? .6 : 1 }}>
+          {submitting ? "SUBMITTING..." : inst?.id === "no-pref" ? "SUBMIT REQUEST" : "CONFIRM BOOKING"}
+        </Btn>
+      </div>}
+
+      {/* Step 5: Success */}
+      {step === 5 && <div style={{ textAlign: "center", padding: "20px 0" }}>
+        <div style={{ width: 64, height: 64, borderRadius: "50%", background: P.green + "20", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}>
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke={P.green} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+        </div>
+        {inst?.id === "no-pref" ? <>
+          <h3 style={{ color: P.white, fontSize: 22, fontFamily: fh, letterSpacing: "1px", margin: "0 0 12px" }}>REQUEST SUBMITTED!</h3>
+          <p style={{ color: P.g2, fontSize: 15, fontWeight: 600, margin: "0 0 8px" }}>We'll match you with the best available coach</p>
+          <p style={{ color: P.g3, fontSize: 14, margin: "0 0 8px" }}>Preferred: {prefDays.length ? prefDays.join(", ") : "Any day"} · {prefTimes.length ? prefTimes.join(", ") : "Any time"}</p>
+          <p style={{ color: P.g4, fontSize: 13, margin: "0 0 4px" }}>{duration}-min lesson{lessonType ? " · " + lessonType : ""}</p>
+          <p style={{ color: P.g4, fontSize: 12, margin: "16px 0 0", lineHeight: 1.5 }}>You'll receive a confirmation once a coach is assigned.</p>
+        </> : <>
+          <h3 style={{ color: P.white, fontSize: 22, fontFamily: fh, letterSpacing: "1px", margin: "0 0 8px" }}>YOU'RE ALL SET!</h3>
+          <p style={{ color: P.g3, fontSize: 14, margin: "0 0 8px" }}>{duration}-min lesson with {inst?.display_name}</p>
+          <p style={{ color: P.g2, fontSize: 14, fontWeight: 600 }}>{new Date(selDate + "T00:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} at {fmtTime12(selSlot?.start)}</p>
+          <p style={{ color: P.g4, fontSize: 13, margin: "12px 0 0" }}>{selSlot?.location}</p>
+        </>}
+        <Btn onClick={onClose} full s={{ marginTop: 28 }}>Done</Btn>
+      </div>}
+    </Mdl>
+  );
+}
+
+/* ── Account Tab ── */
+function AccountTab({ openBooking, onReschedule }) {
+  const { user, setUser, profile, playerIds } = useAuth(); const [sub, setSub] = useState("overview"); const [lessons, setLessons] = useState(D.lessons); const [payments, setPayments] = useState(D.payments); const [players, setPlayers] = useState(D.players);
+  const [cancelTarget, setCancelTarget] = useState(null); const [cancelReason, setCancelReason] = useState(""); const [cancelling, setCancelling] = useState(false); const [cancelError, setCancelError] = useState("");
+
+  const loadLessons = useCallback(() => {
+    if (user?.id === "demo") return;
+    sb.q("lesson_bookings", { eq: { user_id: user?.id }, order: "booking_date.asc" }).then(r => { if (r.length) setLessons(r.map(mapLesson)); });
+  }, [user]);
+
+  useEffect(() => { if (user?.id === "demo") return; loadLessons(); sb.q("lesson_payments", { order: "created_at.desc", limit: "20" }).then(r => { if (r.length) setPayments(r.map(mapPay)); }); if (playerIds.length) { Promise.all(playerIds.map(pid => sb.q("players", { eq: { id: pid } }))).then(res => { const all = res.flat(); if (all.length) setPlayers(all.map(mapPlayer)); }); } }, [user, playerIds, loadLessons]);
+
+  const doCancel = async () => {
+    setCancelling(true); setCancelError("");
+    const { error } = await sb.update("lesson_bookings", cancelTarget.id, { status: "cancelled", cancellation_reason: cancelReason || "Cancelled by user", cancelled_at: new Date().toISOString() });
+    if (error) { setCancelError(typeof error === "string" ? error : "Cancel failed"); setCancelling(false); return; }
+    setLessons(ls => ls.map(l => l.id === cancelTarget.id ? { ...l, status: "cancelled" } : l));
+    setCancelTarget(null); setCancelReason(""); setCancelling(false);
+    loadLessons();
+  };
+
+  const doReschedule = async (lesson) => {
+    // Cancel the old booking first
+    await sb.update("lesson_bookings", lesson.id, { status: "cancelled", cancellation_reason: "Rescheduled by user", cancelled_at: new Date().toISOString() });
+    setLessons(ls => ls.map(l => l.id === lesson.id ? { ...l, status: "cancelled" } : l));
+    // Open booking modal pre-filled with this instructor
+    onReschedule(lesson);
+  };
+
+  const nm = profile?.full_name || user?.user_metadata?.full_name || "Member"; const ini = nm.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase(); const bal = payments.filter(p => p.status === "due").reduce((s, p) => s + p.amount, 0);
+  const activeLessons = lessons.filter(l => l.status !== "cancelled");
+  const cancelledLessons = lessons.filter(l => l.status === "cancelled");
+  const tb = (k, l) => <button key={k} onClick={() => setSub(k)} style={{ flex: 1, padding: "11px 0", border: "none", borderRadius: 11, cursor: "pointer", fontFamily: ff, fontSize: 12, fontWeight: 600, background: sub === k ? "linear-gradient(135deg," + P.blue + "," + P.blueD + ")" : "transparent", color: sub === k ? P.navy : P.g3 }}>{l}</button>;
+  return <div>
+    <div style={{ display: "flex", alignItems: "center", gap: 18, marginBottom: 28 }}><div style={{ width: 64, height: 64, borderRadius: "50%", background: "linear-gradient(135deg," + P.blue + "," + P.blueD + ")", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 24, color: P.navy, fontFamily: fh }}>{ini}</div><div><h2 style={{ color: P.white, fontSize: 22, fontWeight: 700, margin: "0 0 4px" }}>{nm}</h2><p style={{ color: P.g3, fontSize: 13, margin: 0 }}>{user?.email}</p></div></div>
+    <div style={{ display: "flex", gap: 4, background: "rgba(255,255,255,.05)", borderRadius: 14, padding: 4, marginBottom: 28 }}>{tb("overview", "Overview")}{tb("lessons", "Lessons")}{tb("payments", "Payments")}{tb("settings", "Settings")}</div>
+    {sub === "overview" && <div><Hdr t="Your Players" /><div style={{ display: "flex", gap: 12, marginBottom: 28 }}>{players.map((p, i) => <Crd key={i} style={{ flex: 1 }}><div style={{ width: 44, height: 44, borderRadius: "50%", background: P.blue + "15", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12, fontWeight: 700, fontSize: 15, color: P.blue }}>{p.name.split(" ").map(n => n[0]).join("")}</div><h4 style={{ color: P.white, fontSize: 14, fontWeight: 600, margin: "0 0 4px" }}>{p.name}</h4><p style={{ color: P.g3, fontSize: 12, margin: 0 }}>{p.age} · {p.pos}</p><p style={{ color: P.g4, fontSize: 11, margin: "4px 0 0" }}>{p.team}</p></Crd>)}</div><Hdr t="Quick Actions" /><div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{[["calendar", "Book a Lesson", P.blue, openBooking], ["ccard", "Make a Payment", P.green, portal], ["ext", "Open Gameday Portal", P.blueL, portal]].map(([ic, l, clr, action], i) => <Crd key={i} onClick={action} style={{ cursor: "pointer" }}><div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}><div style={{ display: "flex", alignItems: "center", gap: 14 }}><div style={{ width: 36, height: 36, borderRadius: 10, background: clr + "15", display: "flex", alignItems: "center", justifyContent: "center" }}><Ico name={ic} size={18} color={clr} /></div><span style={{ color: P.white, fontSize: 14, fontWeight: 500 }}>{l}</span></div><Ico name="chevR" size={16} color={P.g4} /></div></Crd>)}</div></div>}
+
+    {sub === "lessons" && <div>
+      <Hdr t="Upcoming Lessons" />
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 24 }}>
+        {activeLessons.length === 0 && <Crd style={{ textAlign: "center", padding: 28 }}><p style={{ color: P.g4, fontSize: 14 }}>No upcoming lessons</p></Crd>}
+        {activeLessons.map(l => <Crd key={l.id}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}><Dot s={l.status} /><span style={{ color: P.white, fontSize: 15, fontWeight: 600 }}>{l.title}</span></div>
+              <p style={{ color: P.g3, fontSize: 13, margin: "0 0 2px" }}>{l.player} · {l.coach}</p>
+              <p style={{ color: P.g4, fontSize: 12, margin: 0 }}>{l.date} at {l.time}</p>
+              {l.location && <p style={{ color: P.g4, fontSize: 11, margin: "4px 0 0" }}>{l.location}</p>}
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <Btn onClick={() => doReschedule(l)} v="s" s={{ padding: "6px 14px", fontSize: 12, borderRadius: 8 }}>Reschedule</Btn>
+              <Btn onClick={() => setCancelTarget(l)} v="d" s={{ padding: "6px 14px", fontSize: 12, borderRadius: 8 }}>Cancel</Btn>
+            </div>
+          </div>
+        </Crd>)}
+      </div>
+      {cancelledLessons.length > 0 && <div>
+        <Hdr t="Cancelled" />
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 24, opacity: 0.5 }}>
+          {cancelledLessons.map(l => <Crd key={l.id}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}><Dot s="cancelled" /><span style={{ color: P.g3, fontSize: 14, textDecoration: "line-through" }}>{l.title} — {l.date} at {l.time}</span></div>
+          </Crd>)}
+        </div>
+      </div>}
+      <Btn onClick={openBooking} full><Ico name="plus" size={18} color={P.navy} /> Book New Lesson</Btn>
+
+      {/* Cancel Confirmation Modal */}
+      <Mdl open={!!cancelTarget} onClose={() => { setCancelTarget(null); setCancelReason(""); setCancelError(""); }} title="Cancel Lesson">
+        {cancelTarget && <div>
+          <Crd style={{ marginBottom: 20 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}><Ico name="calendar" size={16} color={P.g4} /><span style={{ color: P.white, fontSize: 14, fontWeight: 600 }}>{cancelTarget.title}</span></div>
+            <p style={{ color: P.g3, fontSize: 13, margin: 0 }}>{cancelTarget.date} at {cancelTarget.time}</p>
+            <p style={{ color: P.g4, fontSize: 12, margin: "4px 0 0" }}>{cancelTarget.player} · {cancelTarget.coach}</p>
+          </Crd>
+          <p style={{ color: P.g3, fontSize: 13, margin: "0 0 8px" }}>Reason (optional)</p>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+            {["Schedule conflict", "Illness", "Weather", "Other"].map(r => <button key={r} onClick={() => setCancelReason(r)} style={{ padding: "8px 14px", border: "none", borderRadius: 10, fontFamily: ff, fontSize: 12, fontWeight: 600, background: cancelReason === r ? P.red + "25" : "rgba(255,255,255,.06)", color: cancelReason === r ? P.red : P.g3, cursor: "pointer" }}>{r}</button>)}
+          </div>
+          <textarea value={cancelReason} onChange={e => setCancelReason(e.target.value)} placeholder="Add details..." style={{ width: "100%", height: 60, background: "rgba(255,255,255,.04)", border: "1px solid " + P.bdr, borderRadius: 12, padding: 12, color: P.white, fontSize: 13, resize: "none", fontFamily: ff, outline: "none", boxSizing: "border-box", marginBottom: 16 }} />
+          {cancelError && <p style={{ color: P.red, fontSize: 13, margin: "0 0 12px", textAlign: "center" }}>{cancelError}</p>}
+          <div style={{ display: "flex", gap: 10 }}>
+            <Btn onClick={() => { setCancelTarget(null); setCancelReason(""); }} v="s" full>Keep Lesson</Btn>
+            <Btn onClick={doCancel} v="d" full s={{ opacity: cancelling ? .6 : 1 }}>{cancelling ? "Cancelling..." : "Cancel Lesson"}</Btn>
+          </div>
+        </div>}
+      </Mdl>
+    </div>}
+
+    {sub === "payments" && <div><Hdr t="Payment History" /><div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 24 }}>{payments.map(p => <Crd key={p.id}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><div><div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}><Dot s={p.status} /><span style={{ color: P.white, fontSize: 14, fontWeight: 600 }}>{p.desc}</span></div><p style={{ color: P.g4, fontSize: 12, margin: 0 }}>{p.status === "paid" ? "Paid " + p.date : "Due"}</p></div><div style={{ textAlign: "right" }}><span style={{ color: p.status === "due" ? P.blue : P.white, fontSize: 18, fontWeight: 800, fontFamily: fh }}>${p.amount}</span>{p.status === "due" && <div style={{ marginTop: 6 }}><Btn onClick={portal} v="g" s={{ padding: "5px 14px", fontSize: 11, borderRadius: 7 }}>Pay Now</Btn></div>}</div></div></Crd>)}</div>{bal > 0 && <Crd style={{ borderLeft: "3px solid " + P.blue }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><div><p style={{ color: P.g3, fontSize: 12, margin: "0 0 4px" }}>Outstanding Balance</p><span style={{ color: P.white, fontSize: 28, fontWeight: 800, fontFamily: fh }}>${bal}</span></div><Btn onClick={portal} v="g">Pay Balance</Btn></div></Crd>}</div>}
+    {sub === "settings" && <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>{[["user", "Edit Profile"], ["users", "Manage Players"], ["bell", "Notifications"], ["ccard", "Payment Methods"], ["ext", "Gameday Portal"], ["msg", "Help & Support"]].map(([ic, l], i) => <Crd key={i} onClick={i === 4 ? portal : undefined} style={{ cursor: "pointer" }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><div style={{ display: "flex", alignItems: "center", gap: 14 }}><div style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(255,255,255,.05)", display: "flex", alignItems: "center", justifyContent: "center" }}><Ico name={ic} size={18} /></div><span style={{ color: P.white, fontSize: 14, fontWeight: 500 }}>{l}</span></div><Ico name="chevR" size={16} color={P.g4} /></div></Crd>)}<Btn onClick={() => { sb._t = null; setUser(null); }} v="d" full s={{ marginTop: 16, padding: "14px 0" }}>Sign Out</Btn></div>}
+  </div>;
+}
+
+/* ── Membership Enrollment Modal ── */
+const MEMBERSHIP_EDGE = SB_URL + "/functions/v1/create-membership-checkout";
+const PRICE_IDS = {
+  Platinum: { member: "price_1SeTXK3DexR94h44nXTIvXY5", nonMember: "price_1SeTXh3DexR94h444T1ZHhgp" },
+  Gold:     { member: "price_1SeTXm3DexR94h44AqYYKg7O", nonMember: "price_1SeTXq3DexR94h443nKRf7XP" },
+  Bronze:   { member: "price_1SeTXr3DexR94h44WKrLX2tk", nonMember: "price_1SeTXs3DexR94h44IbmtcQ3t" },
+};
+const TIER_INFO = {
+  Platinum: { color: "#a78bfa", desc: "April – May (2 months)" },
+  Gold:     { color: "#f59e0b", desc: "April – May (2 months)" },
+  Bronze:   { color: "#cd7f32", desc: "Monthly (Flexible)" },
+};
+const TIER_PRICES = {
+  Platinum: { member: 200, nonMember: 240 },
+  Gold:     { member: 225, nonMember: 275 },
+  Bronze:   { member: 250, nonMember: 300 },
+};
+
+function MembershipEnroll({ open, onClose }) {
+  const { user, profile } = useAuth();
+  const [parentName, setParentName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [playerName, setPlayerName] = useState("");
+  const [playerAge, setPlayerAge] = useState("");
+  const [tier, setTier] = useState("Platinum");
+  const [isMember, setIsMember] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  const isGuest = !user || user.id === "demo";
+
+  useEffect(() => {
+    if (!open) { setError(""); setAgreed(false); setTier("Platinum"); setIsMember(false); setParentName(""); setEmail(""); setPhone(""); setPlayerName(""); setPlayerAge(""); return; }
+    if (profile && profile.full_name) setParentName(profile.full_name);
+    if (user && user.email && user.id !== "demo") setEmail(user.email);
+  }, [open, profile, user]);
+
+  const priceId = PRICE_IDS[tier][isMember ? "member" : "nonMember"];
+  const price = TIER_PRICES[tier][isMember ? "member" : "nonMember"];
+
+  const isValid = () => agreed && email && playerName && tier;
+
+  const submit = async () => {
+    if (!isValid()) { setError("Please fill in required fields and agree to the terms."); return; }
+    setError(""); setSubmitting(true);
+
+    if (user && user.id === "demo") {
+      await new Promise(r => setTimeout(r, 900));
+      setSubmitting(false);
+      alert("Demo mode: would open Stripe Checkout for " + tier + " tier at $" + price + "/mo");
+      onClose();
+      return;
+    }
+
+    try {
+      const body = { priceId, tier, isMember, autoRenew: tier === "Bronze", isGuest,
+        guestEmail: email, guestPlayerName: playerName, guestParentName: parentName,
+        guestPhone: phone, guestPlayerAge: playerAge, playerId: null };
+      const headers = { "Content-Type": "application/json" };
+      if (!isGuest && sb._t) headers["Authorization"] = "Bearer " + sb._t;
+      const r = await fetch(MEMBERSHIP_EDGE, { method: "POST", headers, body: JSON.stringify(body) });
+      const d = await r.json();
+      if (d.url) { window.open(d.url, "_blank"); onClose(); }
+      else setError(d.error || "Something went wrong — please try again.");
+    } catch (e) { setError("Connection failed — please try again."); }
+    setSubmitting(false);
+  };
+
+  const iStyle = { display: "flex", alignItems: "center", gap: 12, background: "rgba(255,255,255,.06)", border: "1px solid " + P.bdr, borderRadius: 14, padding: "13px 16px" };
+  const fStyle = { background: "none", border: "none", outline: "none", color: P.white, fontSize: 15, fontFamily: ff, flex: 1, width: "100%" };
+
+  return (
+    <Mdl open={open} onClose={onClose} title="Membership Enrollment">
+      <p style={{ color: P.g3, fontSize: 13, margin: "0 0 20px" }}>Guest enrollment — no account required</p>
+
+      <p style={{ color: P.g4, fontSize: 11, fontWeight: 700, letterSpacing: "1.5px", textTransform: "uppercase", margin: "0 0 10px" }}>Parent / Guardian</p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
+        <div style={iStyle}><Ico name="user" size={18} color={P.g4} /><input placeholder="Full Name" value={parentName} onChange={e => setParentName(e.target.value)} style={fStyle} /></div>
+        <div style={{ display: "flex", gap: 10 }}>
+          <div style={{ ...iStyle, flex: 1 }}><Ico name="mail" size={16} color={P.g4} /><input type="email" placeholder="Email *" value={email} onChange={e => setEmail(e.target.value)} style={fStyle} /></div>
+          <div style={{ ...iStyle, flex: 1 }}><input placeholder="Phone" value={phone} onChange={e => setPhone(e.target.value)} style={fStyle} /></div>
+        </div>
+      </div>
+
+      <p style={{ color: P.g4, fontSize: 11, fontWeight: 700, letterSpacing: "1.5px", textTransform: "uppercase", margin: "0 0 10px" }}>Player Information</p>
+      <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
+        <div style={{ ...iStyle, flex: 2 }}><input placeholder="Player Full Name *" value={playerName} onChange={e => setPlayerName(e.target.value)} style={fStyle} /></div>
+        <div style={{ ...iStyle, flex: 1 }}><input placeholder="Age" value={playerAge} onChange={e => setPlayerAge(e.target.value)} style={{ ...fStyle }} type="number" /></div>
+      </div>
+
+      <div onClick={() => setIsMember(!isMember)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", background: isMember ? P.blue + "15" : "rgba(255,255,255,.04)", border: "1px solid " + (isMember ? P.blue + "50" : P.bdr), borderRadius: 12, cursor: "pointer", marginBottom: 20 }}>
+        <div style={{ width: 20, height: 20, borderRadius: 6, border: "2px solid " + (isMember ? P.blue : P.g4), background: isMember ? P.blue : "transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          {isMember && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={P.navy} strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>}
+        </div>
+        <div><span style={{ color: P.white, fontSize: 14, fontWeight: 600 }}>Gameday Member</span><p style={{ color: P.g4, fontSize: 12, margin: 0 }}>I have an active Gameday membership (member pricing)</p></div>
+      </div>
+
+      <p style={{ color: P.g4, fontSize: 11, fontWeight: 700, letterSpacing: "1.5px", textTransform: "uppercase", margin: "0 0 10px" }}>Membership Tier</p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 20 }}>
+        {["Platinum", "Gold", "Bronze"].map(t => {
+          const info = TIER_INFO[t];
+          const p = TIER_PRICES[t][isMember ? "member" : "nonMember"];
+          const sel = tier === t;
+          return <div key={t} onClick={() => setTier(t)} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", background: sel ? info.color + "12" : "rgba(255,255,255,.04)", border: "1.5px solid " + (sel ? info.color + "60" : P.bdr), borderRadius: 14, cursor: "pointer" }}>
+            <div style={{ width: 44, height: 44, borderRadius: 12, background: info.color + "20", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <span style={{ fontSize: 20 }}>{t === "Platinum" ? "★" : t === "Gold" ? "◆" : "●"}</span>
+            </div>
+            <div style={{ flex: 1 }}>
+              <span style={{ color: info.color, fontSize: 14, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".5px" }}>{t}</span>
+              <p style={{ color: P.g4, fontSize: 12, margin: "2px 0 0" }}>{info.desc}</p>
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <span style={{ color: P.white, fontSize: 16, fontWeight: 800 }}>${p}<span style={{ color: P.g4, fontSize: 12, fontWeight: 400 }}>/mo</span></span>
+              {isMember && <p style={{ color: P.g4, fontSize: 11, textDecoration: "line-through", margin: "2px 0 0" }}>${TIER_PRICES[t]["nonMember"]}/mo</p>}
+              {!isMember && <p style={{ color: P.g3, fontSize: 11, margin: "2px 0 0" }}>Members: ${TIER_PRICES[t]["member"]}/mo</p>}
+            </div>
+            <div style={{ width: 20, height: 20, borderRadius: "50%", border: "2px solid " + (sel ? info.color : P.g4), background: sel ? info.color : "transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              {sel && <div style={{ width: 8, height: 8, borderRadius: "50%", background: P.white }} />}
+            </div>
+          </div>;
+        })}
+      </div>
+
+      <div onClick={() => setAgreed(!agreed)} style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "14px 16px", background: "rgba(255,255,255,.03)", border: "1px solid " + P.bdr, borderRadius: 12, cursor: "pointer", marginBottom: 20 }}>
+        <div style={{ width: 20, height: 20, borderRadius: 5, border: "2px solid " + (agreed ? P.green : P.g4), background: agreed ? P.green : "transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 1 }}>
+          {agreed && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={P.white} strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>}
+        </div>
+        <div>
+          <span style={{ color: P.g2, fontSize: 13 }}>I agree to the membership terms and conditions</span>
+          <p style={{ color: P.g4, fontSize: 12, margin: "4px 0 0" }}>Membership fees are non-refundable. Billing begins April 1st.</p>
+        </div>
+      </div>
+
+      {error && <p style={{ color: P.red, fontSize: 13, margin: "0 0 14px", textAlign: "center" }}>{error}</p>}
+
+      <Btn onClick={submit} full s={{ padding: "16px 0", fontSize: 16, fontFamily: fh, letterSpacing: "1.5px", opacity: submitting ? .6 : 1 }}>
+        <Ico name="ccard" size={18} color={P.navy} />{submitting ? "PREPARING CHECKOUT..." : "CONTINUE TO PAYMENT"}
+      </Btn>
+      <p style={{ color: P.g4, fontSize: 12, textAlign: "center", margin: "14px 0 0" }}>Want to track your membership? <span style={{ color: P.blue, fontWeight: 600 }}>Create a free account</span></p>
+    </Mdl>
+  );
+}
+
+/* ── Main App ── */
+function App() {
+  const [tab, setTab] = useState("home"); const [prog, setProg] = useState(null); const [tourn, setTourn] = useState(null); const [booking, setBooking] = useState(false); const [rescheduleCtx, setRescheduleCtx] = useState(null); const [notifs, setNotifs] = useState(false); const [membershipOpen, setMembershipOpen] = useState(false);
+  const goTab = (t) => { setTab(t); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const tabs = [["home", "Home", "home"], ["star", "Events", "programs"], ["users", "Community", "community"], ["compass", "Discover", "discover"], ["user", "Account", "account"]];
+  const titles = { home: null, programs: "Events", community: "Community", discover: "Discover", account: "My Account" };
+  return <div style={{ maxWidth: 480, margin: "0 auto", minHeight: "100vh", background: "linear-gradient(180deg,#152a4d," + P.deep + ")", fontFamily: ff }}>
+    <style>{["@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700;800&display=swap');", "*{box-sizing:border-box;margin:0;padding:0}", "body{background:" + P.deep + ";margin:0}", "::-webkit-scrollbar{display:none}", "@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}", "button{transition:all .15s}button:active{transform:scale(.97)}", "input::placeholder,textarea::placeholder{color:" + P.g4 + "}"].join("")}</style>
+    <div style={{ padding: "16px 20px 10px", display: "flex", justifyContent: "space-between", alignItems: "center", position: "sticky", top: 0, zIndex: 100, background: "rgba(15,31,58,.95)" }}><div style={{ display: "flex", alignItems: "center", gap: 10 }}><GBall size={38} /><span style={{ color: P.white, fontSize: 18, fontWeight: 800, fontFamily: fh, letterSpacing: "2px" }}>GAMEDAY</span></div><button onClick={() => setNotifs(!notifs)} style={{ position: "relative", background: "none", border: "none", padding: 4 }}><Ico name="bell" size={22} color={notifs ? P.blue : P.g3} /><div style={{ position: "absolute", top: 0, right: 0, width: 9, height: 9, borderRadius: "50%", background: P.blue, border: "2px solid " + P.deep }} /></button></div>
+    {notifs && <div style={{ position: "absolute", top: 56, right: 12, width: "calc(100% - 24px)", maxWidth: 456, zIndex: 150 }}>
+      <div onClick={() => setNotifs(false)} style={{ position: "fixed", inset: 0, zIndex: -1 }} />
+      <div style={{ background: "linear-gradient(180deg,#1a3060," + P.deep + ")", border: "1px solid " + P.bdr, borderRadius: 16, padding: 20, maxHeight: 400, overflow: "auto" }}>
+        <h3 style={{ color: P.white, fontSize: 18, fontFamily: fh, letterSpacing: "1px", margin: "0 0 16px" }}>NOTIFICATIONS</h3>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <Crd style={{ padding: 14 }}><div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}><div style={{ width: 36, height: 36, borderRadius: 10, background: P.blue + "15", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Ico name="trophy" size={18} color={P.blue} /></div><div><p style={{ color: P.white, fontSize: 13, fontWeight: 600, margin: "0 0 4px" }}>April Fools Day Tournament</p><p style={{ color: P.g4, fontSize: 12, margin: 0 }}>This weekend — Mar 28–29 in Parker</p></div></div></Crd>
+          <Crd style={{ padding: 14 }}><div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}><div style={{ width: 36, height: 36, borderRadius: 10, background: P.green + "15", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Ico name="calendar" size={18} color={P.green} /></div><div><p style={{ color: P.white, fontSize: 13, fontWeight: 600, margin: "0 0 4px" }}>Spring Training Program Open</p><p style={{ color: P.g4, fontSize: 12, margin: 0 }}>15U-18U · Starts Apr 6 · Payment plans available</p></div></div></Crd>
+          <Crd style={{ padding: 14 }}><div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}><div style={{ width: 36, height: 36, borderRadius: 10, background: P.blueL + "15", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Ico name="msg" size={18} color={P.blueL} /></div><div><p style={{ color: P.white, fontSize: 13, fontWeight: 600, margin: "0 0 4px" }}>New community post</p><p style={{ color: P.g4, fontSize: 12, margin: 0 }}>Coach Martinez shared an update</p></div></div></Crd>
+        </div>
+        <p style={{ color: P.g4, fontSize: 11, textAlign: "center", margin: "16px 0 0" }}>Live notifications will sync from your portal</p>
+      </div>
+    </div>}
+    {titles[tab] && <div style={{ padding: "10px 20px 18px" }}><h1 style={{ color: P.white, fontSize: 28, fontWeight: 800, margin: 0, fontFamily: fh, letterSpacing: "1.5px" }}>{titles[tab]}</h1></div>}
+    <div style={{ padding: "0 20px 110px", animation: "fadeIn .4s ease" }}>{tab === "home" && <HomeTab go={goTab} setProg={setProg} setTourn={setTourn} openBooking={() => setBooking(true)} />}{tab === "programs" && <ProgramsTab setProg={setProg} setTourn={setTourn} />}{tab === "community" && <CommunityTab />}{tab === "discover" && <DiscoverTab />}{tab === "account" && <AccountTab openBooking={() => setBooking(true)} onReschedule={(lesson) => { setRescheduleCtx(lesson); setBooking(true); }} />}</div>
+    <div style={{ position: "fixed", bottom: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 480, background: "rgba(15,31,58,.95)", borderTop: "1px solid " + P.bdr, display: "flex", justifyContent: "space-around", padding: "10px 0 28px", zIndex: 200 }}>{tabs.map(([ic, l, k]) => { const a = tab === k; return <button key={k} onClick={() => goTab(k)} style={{ background: "none", border: "none", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 5, padding: "4px 12px", position: "relative" }}>{a && <div style={{ position: "absolute", top: -11, width: 28, height: 3, borderRadius: 3, background: "linear-gradient(90deg," + P.blue + "," + P.blueL + ")" }} />}<Ico name={ic} size={22} color={a ? P.blue : P.g4} /><span style={{ fontSize: 10, fontWeight: a ? 700 : 500, color: a ? P.blue : P.g4 }}>{l}</span></button>; })}</div>
+    <Mdl open={!!prog} onClose={() => setProg(null)} title={prog?.title || ""}>{prog && <div>{prog.badge && <div style={{ marginBottom: 16 }}><Badge text={prog.badge} color={P.green} /></div>}<p style={{ color: P.g2, fontSize: 14, lineHeight: 1.65, margin: "0 0 24px" }}>{prog.desc}</p>{[["users", "Ages", prog.age], ["calendar", "Dates", prog.dates], ["clock", "Time", prog.time], ["pin", "Location", prog.loc]].map(([ic, l, v], i) => v ? <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0", borderBottom: "1px solid " + P.bdr }}><div style={{ display: "flex", alignItems: "center", gap: 10, color: P.g4, fontSize: 13 }}><Ico name={ic} size={16} color={P.g4} />{l}</div><span style={{ color: P.white, fontSize: 13, fontWeight: 600 }}>{v}</span></div> : null)}{prog.spots != null && <div style={{ margin: "20px 0" }}><div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}><span style={{ color: P.g3, fontSize: 13 }}>Availability</span><span style={{ color: P.blue, fontSize: 13, fontWeight: 700 }}>{prog.spots} spots left</span></div><div style={{ height: 6, background: "rgba(255,255,255,.06)", borderRadius: 4, overflow: "hidden" }}><div style={{ height: "100%", width: ((prog.total - prog.spots) / prog.total * 100) + "%", background: "linear-gradient(90deg," + P.blue + "," + P.blueL + ")", borderRadius: 4 }} /></div></div>}<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 20, borderTop: "1px solid " + P.bdr, marginTop: 8 }}><div><p style={{ color: P.g4, fontSize: 11, margin: "0 0 2px", letterSpacing: "1px", textTransform: "uppercase" }}>Price</p><span style={{ color: P.white, fontSize: 32, fontWeight: 800, fontFamily: fh }}>${prog.earlyPrice || prog.price}</span>{prog.earlyPrice && <span style={{ color: P.g4, fontSize: 13, textDecoration: "line-through", marginLeft: 8 }}>${prog.price}</span>}</div><Btn onClick={() => { if (prog.type === "membership") { setProg(null); setMembershipOpen(true); } else { try { window.open(prog.paymentLink || PORTAL, "_blank"); } catch(e){} } }} s={{ padding: "14px 36px", fontSize: 15, borderRadius: 14 }}>Register Now</Btn></div></div>}</Mdl>
+    <Mdl open={!!tourn} onClose={() => setTourn(null)} title={tourn?.title || ""}>{tourn && <div><Badge text={tourn.status} color={tourn.status === "Open" ? P.green : P.g4} />{[["calendar", "Dates", tourn.dates], ["pin", "Location", tourn.loc], ["trophy", "Teams", tourn.teams + " teams max"], ["clock", "Deadline", tourn.deadline]].map(([ic, l, v], i) => v ? <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0", borderBottom: "1px solid " + P.bdr }}><div style={{ display: "flex", alignItems: "center", gap: 10, color: P.g4, fontSize: 13 }}><Ico name={ic} size={16} color={P.g4} />{l}</div><span style={{ color: P.white, fontSize: 13, fontWeight: 600 }}>{v}</span></div> : null)}{tourn.desc && <p style={{ color: P.g2, fontSize: 14, lineHeight: 1.65, margin: "16px 0" }}>{tourn.desc}</p>}<div style={{ margin: "20px 0" }}><p style={{ color: P.g3, fontSize: 13, margin: "0 0 10px" }}>Age Divisions</p><div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{(tourn.ages || []).map(a => <span key={a} style={{ background: "rgba(255,255,255,.06)", color: P.g1, fontSize: 13, padding: "7px 16px", borderRadius: 10, fontWeight: 600 }}>{a}</span>)}</div></div><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 20, borderTop: "1px solid " + P.bdr }}><div><p style={{ color: P.g4, fontSize: 11, margin: "0 0 2px", letterSpacing: "1px", textTransform: "uppercase" }}>Entry Fee</p><span style={{ color: P.white, fontSize: 32, fontWeight: 800, fontFamily: fh }}>${tourn.fee}</span><span style={{ color: P.g4, fontSize: 13 }}> /team</span></div><Btn onClick={() => { try { window.open(tourn.registrationUrl || PORTAL, "_blank"); } catch(e){} }} s={{ padding: "14px 36px", fontSize: 15, borderRadius: 14 }}>{tourn.status === "Open" ? "Register Team" : "Coming Soon"}</Btn></div></div>}</Mdl>
+    <BookLesson open={booking} onClose={() => { setBooking(false); setRescheduleCtx(null); }} onBooked={() => {}} reschedule={rescheduleCtx} />
+    <MembershipEnroll open={membershipOpen} onClose={() => setMembershipOpen(false)} />
+  </div>;
+}
+
+function GamedayApp() { return <AuthWrap><App /></AuthWrap>; }
+ReactDOM.render(<GamedayApp />, document.getElementById("root"));
+</script>
+</body>
+</html>
